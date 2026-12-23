@@ -18,7 +18,7 @@ editing, BepInEx support.
 | Game | Unity 6000.3.21f1, IL2CPP, x64 |
 | Loader | MelonLoader 0.7.3, .NET 6 runtime, in the CrossOver bottle `Steam x64` |
 | Mod target | `net6.0` class library |
-| Build machine | macOS. **No .NET SDK is installed yet**: `brew install dotnet` |
+| Build machine | macOS with the .NET 10 SDK: `brew install dotnet@10 && brew link dotnet@10` |
 | References | `MelonLoader/net6/*.dll` and `MelonLoader/Il2CppAssemblies/*.dll` in the game folder |
 | Currently | Mods are off: `version.dll` is renamed to `version.dll.off` |
 

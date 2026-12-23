@@ -1,0 +1,18 @@
+<Project>
+  <!-- Sets GameDir. Each machine has its own copy, so git ignores it. See Local.props.example. -->
+  <Import Project="$(MSBuildThisFileDirectory)Local.props" Condition="Exists('$(MSBuildThisFileDirectory)Local.props')" />
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- MelonLoader runs mods on .NET 6, which is end of life. Without this the SDK's warning fails the build. -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Puts line numbers in the game log's stack traces without shipping a separate .pdb file. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+</Project>

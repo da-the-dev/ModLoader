@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Copy this file to Local.props and set the folder that holds the game's .exe and the MelonLoader folder. -->
+    <GameDir>/path/to/steamapps/common/Iron Nest Heavy Turret Simulator</GameDir>
+  </PropertyGroup>
+</Project>

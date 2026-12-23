@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <!-- Where Deploy puts the mod: Mods for a MelonMod, Plugins for a MelonPlugin. -->
+    <MelonFolder>Plugins</MelonFolder>
+    <MelonLoaderDir>$(GameDir)/MelonLoader/net6</MelonLoaderDir>
+    <InteropDir>$(GameDir)/MelonLoader/Il2CppAssemblies</InteropDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ModLoader.Core/ModLoader.Core.csproj" />
+    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.28.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Private=false on every game reference: the game already has these files, and we must not redistribute them. -->
+  <ItemGroup Condition="'$(GameDir)' != ''">
+    <Reference Include="MelonLoader" HintPath="$(MelonLoaderDir)/MelonLoader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(MelonLoaderDir)/0Harmony.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(MelonLoaderDir)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Common" HintPath="$(MelonLoaderDir)/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="Il2Cppmscorlib" HintPath="$(InteropDir)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(InteropDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(InteropDir)/UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(GameDir)' == ''" Text="GameDir is not set. Copy Local.props.example to Local.props and put the game folder in it." />
+    <Error Condition="!Exists('$(InteropDir)/Assembly-CSharp.dll')" Text="No IL2CPP assemblies in '$(InteropDir)'. Check GameDir in Local.props, then install MelonLoader and start the game once to generate them." />
+  </Target>
+
+  <!-- Run with: dotnet build src/ModLoader.Mod -t:Deploy. A normal build leaves the game folder alone. -->
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)/$(MelonFolder)" />
+    <Copy SourceFiles="$(TargetDir)ModLoader.Core.dll" DestinationFolder="$(GameDir)/UserLibs" />
+    <Message Importance="high" Text="Deployed ModLoader to $(GameDir)" />
+  </Target>
+
+</Project>
