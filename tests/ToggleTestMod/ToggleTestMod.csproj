@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- For testing ModLoader in the game. Never part of a release. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(GameDir)' != ''">
+    <Reference Include="MelonLoader" HintPath="$(GameDir)/MelonLoader/net6/MelonLoader.dll" Private="false" />
+  </ItemGroup>
+
+</Project>
