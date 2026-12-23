@@ -28,6 +28,9 @@ internal sealed class SavedChoices
 
     public ModChoices Choices { get; }
 
+    /// <summary>Why files could not be renamed at this launch, by file name.</summary>
+    public Dictionary<string, string> RenameErrors { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public List<ModRow> ReadCatalog()
     {
         return ModCatalog.Read(_modFolder);
@@ -84,6 +87,7 @@ internal sealed class SavedChoices
                 _logger.Warning($"{result.Name} was left alone because {result.Name}.disabled exists too. Remove one.");
                 break;
             case RenameStatus.Failed:
+                RenameErrors[result.Name] = result.Error ?? "unknown error";
                 _logger.Error($"Could not rename {result.Name}: {result.Error}");
                 break;
             case RenameStatus.AlreadyDone:

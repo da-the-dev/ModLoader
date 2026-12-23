@@ -28,7 +28,8 @@ internal sealed class ScrollArea
             DrawBar(area, contentHeight);
         }
 
-        // The outer group cuts off whatever is outside the area. The inner one moves the content.
+        // The outer group cuts off whatever is outside the area, and Unity ignores clicks there too. The inner group
+        // moves the content.
         float contentWidth = area.width - BarWidth;
         GUI.BeginGroup(new Rect(area.x, area.y, contentWidth, area.height));
         GUI.BeginGroup(new Rect(0, -_offset, contentWidth, Mathf.Max(contentHeight, area.height)));

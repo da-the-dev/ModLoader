@@ -16,6 +16,9 @@ public enum Season
 public sealed class ToggleTestMelon : MelonMod
 {
     private bool _modEnabled = true;
+    private MelonPreferences_Entry<bool>? _isLocked;
+
+    public bool CanToggleNow => _isLocked?.Value != true;
 
     public bool ModEnabled
     {
@@ -31,6 +34,7 @@ public sealed class ToggleTestMelon : MelonMod
     {
         MelonPreferences_Category settings = MelonPreferences.CreateCategory("ToggleTestMod");
         settings.CreateEntry("Switch", true);
+        _isLocked = settings.CreateEntry("Locked", false);
         settings.CreateEntry("Number", 5);
         settings.CreateEntry("Words", "hello");
         settings.CreateEntry("Season", Season.Spring);

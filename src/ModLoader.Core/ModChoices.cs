@@ -73,7 +73,10 @@ public sealed class ModChoices
             }
 
             bool isOn = IsWantedOn(file);
-            snapshot[file.Name] = isOn;
+
+            // If the last snapshot was never restored, its mods still count as on. Otherwise a second crash while
+            // looking for the bad mod would lose the rest of the list.
+            snapshot[file.Name] = isOn || WasOnBefore(file.Name);
             if (isOn)
             {
                 modsToDisable.Add(file);
@@ -91,6 +94,11 @@ public sealed class ModChoices
         {
             SetWanted(file, false);
         }
+    }
+
+    private bool WasOnBefore(string name)
+    {
+        return _previous != null && _previous.TryGetValue(name, out bool wasOn) && wasOn;
     }
 
     public void RestorePrevious(IEnumerable<ModFile> files)

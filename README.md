@@ -76,6 +76,7 @@ Run the scenarios in this order, because each one checks what the launch before 
 | `disabled` | Ballistics is off. Plans to turn it on again |
 | `enabled` | Ballistics is back. Tries "Disable all" and "Restore previous" |
 | `recovered` | Copy `CrashTestMod.dll` to `Mods` first and start the game twice. The first launch crashes, and the second starts with mods off |
+| `many` | Copy ten more mod files to `Mods` first, so the list scrolls. Rows that are out of view ignore clicks |
 
 Wait about ten seconds between launches, or Steam ignores the second one. Afterwards remove both test mods and
 `selftest.txt`, and deploy again without `-p:SelfTest=true`.
@@ -100,7 +101,7 @@ A `?` type in the Mod project can also fail the build with error CS0656. Copy `N
 | Folder | Contents |
 |---|---|
 | `src/ModLoader.Core` | Logic with no Unity or game types |
-| `src/ModLoader.Mod` | Entry point, Harmony patches and Unity calls |
+| `src/ModLoader.Mod` | Entry point and Unity calls |
 | `src/ModLoader.Mod/Ui` | The panel |
 | `src/ModLoader.Mod/SelfTest` | Tests that run inside the game. Left out of normal builds |
 | `tests/ModLoader.Tests` | xUnit tests for Core |

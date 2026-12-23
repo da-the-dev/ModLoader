@@ -18,12 +18,14 @@ public sealed class ModLoaderMelon : MelonPlugin
 {
     private const string MainMenuScene = "Main Menu";
 
-    // MelonLoader calls OnEarlyInitializeMelon before anything else, so the other methods can rely on these.
+    // Set in OnEarlyInitializeMelon, which runs before anything else.
     private LogBuffer _logBuffer = null!;
     private SafeStart _safeStart = null!;
     private SavedChoices _savedChoices = null!;
-    private MelonPreferences_Entry<Key> _panelKey = null!;
-    private Panel _panel = null!;
+
+    // Set in OnInitializeMelon. Null if the game quits before that.
+    private MelonPreferences_Entry<Key>? _panelKey;
+    private Panel? _panel;
 
     /// <summary>First of all, so the log tab also shows what happens while mods load.</summary>
     public override void OnEarlyInitializeMelon()
@@ -61,6 +63,11 @@ public sealed class ModLoaderMelon : MelonPlugin
 
     public override void OnUpdate()
     {
+        if (_panel == null)
+        {
+            return;
+        }
+
         // The game uses Unity's newer Input System, so the older Input.GetKeyDown throws an exception here.
         Keyboard keyboard = Keyboard.current;
         bool wasKeyPressed = keyboard != null && keyboard[PanelKey()].wasPressedThisFrame;
@@ -74,12 +81,12 @@ public sealed class ModLoaderMelon : MelonPlugin
 
     public override void OnGUI()
     {
-        _panel.Draw();
+        _panel?.Draw();
     }
 
     public override void OnApplicationQuit()
     {
-        _panel.Close();
+        _panel?.Close();
 
         // Quitting during the loading screen isn't a crash.
         _safeStart.LaunchFinished();
@@ -89,13 +96,16 @@ public sealed class ModLoaderMelon : MelonPlugin
     // check, choosing one in the settings would leave no way to open the panel and choose another.
     private Key PanelKey()
     {
-        Key key = _panelKey.Value;
-        bool isRealKey = key is > Key.None and < Key.IMESelected;
+        Key key = _panelKey?.Value ?? Key.None;
+        bool isRealKey = key != Key.None && key != Key.IMESelected && key <= Key.F24;
         return isRealKey ? key : Key.F8;
     }
 
     private void OnSceneLoaded(int sceneNumber, string sceneName)
     {
+        // The lock and the paused input belong to the old scene, so give them back now.
+        _panel?.Close();
+
         if (sceneName == MainMenuScene)
         {
             _safeStart.LaunchFinished();

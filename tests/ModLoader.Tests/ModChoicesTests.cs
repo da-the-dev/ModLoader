@@ -101,4 +101,19 @@ public class ModChoicesTests
 
         Assert.Equal(stays, choices.Pending.ContainsKey("On.dll"));
     }
+
+    [Fact]
+    public void Disabling_all_again_before_restoring_keeps_the_mods_from_the_first_time()
+    {
+        var choices = new ModChoices();
+        choices.DisableAll([new ModFile("A.dll", ModFileState.Enabled), new ModFile("B.dll", ModFileState.Enabled)]);
+        ModFile[] afterTurningOnlyAOn =
+            [new ModFile("A.dll", ModFileState.Enabled), new ModFile("B.dll", ModFileState.Disabled)];
+
+        choices.DisableAll(afterTurningOnlyAOn);
+        choices.RestorePrevious(afterTurningOnlyAOn);
+
+        Assert.True(choices.IsWantedOn(afterTurningOnlyAOn[0]));
+        Assert.True(choices.IsWantedOn(afterTurningOnlyAOn[1]));
+    }
 }

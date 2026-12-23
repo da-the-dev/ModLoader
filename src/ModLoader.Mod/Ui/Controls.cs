@@ -26,7 +26,10 @@ internal static class Controls
     private static GUIStyle? _wrappedTextStyle;
     private static GUIStyle? _titleStyle;
     private static GUIStyle? _buttonStyle;
-    private static (Rect Area, string Label)? _pressedButton;
+
+    // The button the mouse went down on. The label is empty when there is none.
+    private static Rect _pressedArea;
+    private static string _pressedLabel = "";
 
     /// <summary>Called with the label and area of each button. The in-game tests use it to find buttons.</summary>
     public static Action<string, Rect>? ButtonDrawn { get; set; }
@@ -82,17 +85,19 @@ internal static class Controls
         Event current = Event.current;
         if (current.type == EventType.MouseDown && area.Contains(current.mousePosition))
         {
-            _pressedButton = (area, label);
+            _pressedArea = area;
+            _pressedLabel = label;
             current.Use();
             return false;
         }
 
-        if (current.type != EventType.MouseUp || _pressedButton != (area, label))
+        bool isPressedButton = _pressedLabel == label && _pressedArea == area;
+        if (current.type != EventType.MouseUp || !isPressedButton)
         {
             return false;
         }
 
-        _pressedButton = null;
+        _pressedLabel = "";
         current.Use();
         return area.Contains(current.mousePosition);
     }

@@ -114,6 +114,17 @@ internal sealed class ModsTab(SavedChoices savedChoices)
             return ($"The mod reported an error: {row.LiveToggle.Error}", Controls.ErrorColor);
         }
 
+        // Before the pending check, because the player has to fix these before a restart can help.
+        if (row.Status == ModStatus.Conflict)
+        {
+            return ("Both .dll and .dll.disabled exist. Remove one.", Controls.ErrorColor);
+        }
+
+        if (row.File != null && savedChoices.RenameErrors.TryGetValue(row.File.Name, out string? renameError))
+        {
+            return ($"Could not rename the file: {renameError}", Controls.ErrorColor);
+        }
+
         if (row.File != null && savedChoices.Choices.Pending.ContainsKey(row.File.Name))
         {
             return ("Needs restart", Controls.WarningColor);
@@ -123,7 +134,6 @@ internal sealed class ModsTab(SavedChoices savedChoices)
         {
             ModStatus.Off => ("Off", Controls.FaintColor),
             ModStatus.FailedToLoad => ("Failed to load. See the Log tab.", Controls.ErrorColor),
-            ModStatus.Conflict => ("Both .dll and .dll.disabled exist. Remove one.", Controls.ErrorColor),
             _ => (DescribeRunning(row), Controls.GoodColor),
         };
     }

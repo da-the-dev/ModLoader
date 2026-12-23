@@ -57,7 +57,7 @@ internal sealed class InputGuard
 
         _pausedActions.Clear();
 
-        // Last, so that the game's own choice of action map wins.
+        // After turning the actions back on, so that the game's own choice of action map wins.
         ReleaseGameLock();
         Cursor.lockState = _previousLockState;
         Cursor.visible = _wasCursorVisible;

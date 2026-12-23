@@ -24,7 +24,9 @@ internal sealed record MelonMetadata(string Name, string Version, string Author)
 
             return null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException)
+#pragma warning disable CA1031 // Cecil throws almost any exception on a damaged file, and one must not hide the others.
+        catch (Exception)
+#pragma warning restore CA1031
         {
             return null;
         }

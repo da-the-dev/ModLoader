@@ -70,6 +70,7 @@ internal sealed class SelfTestRunner
             "disabled" => DisabledScenario(),
             "enabled" => EnabledScenario(),
             "recovered" => RecoveredScenario(),
+            "many" => ManyModsScenario(),
             _ => throw new InvalidOperationException($"Unknown scenario '{scenario}'."),
         };
 
@@ -77,7 +78,8 @@ internal sealed class SelfTestRunner
         _resumeTime = Time.realtimeSinceStartup + 8;
     }
 
-    // Each scenario yields the number of seconds to wait before its next step.
+    // Each scenario yields the number of seconds to wait before its next step. The loops of the form
+    // "foreach (float wait in Press(F8)) { yield return wait; }" are Python's "yield from press(F8)".
     private void Continue()
     {
         if (_steps == null || Time.realtimeSinceStartup < _resumeTime)
@@ -139,7 +141,19 @@ internal sealed class SelfTestRunner
         foreach (float wait in Press((byte)'X')) { yield return wait; }
         foreach (float wait in Press(Enter)) { yield return wait; }
         Check("Bad input keeps the old value", $"{TestSetting("Number")}" == "7", $"{TestSetting("Number")}");
+        Check("Bad input is explained", _panel.SettingsRejection.Contains("7x", StringComparison.Ordinal), _panel.SettingsRejection);
         foreach (float wait in Screenshot("settings")) { yield return wait; }
+
+        foreach (float wait in Click("7")) { yield return wait; }
+        foreach (float wait in Press((byte)'8')) { yield return wait; }
+        foreach (float wait in Click("on")) { yield return wait; }
+        Check("Clicking another setting saves the text", $"{TestSetting("Number")}" == "78", $"{TestSetting("Number")}");
+
+        MelonPreferences.GetEntry("ToggleTestMod", "Locked").BoxedValue = true;
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        foreach (float wait in Click("Now: on")) { yield return wait; }
+        Check("A locked mod can't be switched", toggle.IsOn());
+        MelonPreferences.GetEntry("ToggleTestMod", "Locked").BoxedValue = false;
 
         foreach (float wait in Click("Log")) { yield return wait; }
         Check("Log tab opens", _panel.CurrentTab == PanelTab.Log);
@@ -171,7 +185,7 @@ internal sealed class SelfTestRunner
     {
         Check("Ballistics is off", FindRow(Ballistics).Status == ModStatus.Off, $"{FindRow(Ballistics).Status}");
         Check("Ballistics did not load", MelonBase.FindMelon("IronNest Ballistics", FindRow(Ballistics).Info.Author) == null);
-        Check("The changed setting was kept", $"{TestSetting("Number")}" == "7", $"{TestSetting("Number")}");
+        Check("The changed setting was kept", $"{TestSetting("Number")}" == "78", $"{TestSetting("Number")}");
         foreach (float wait in Press(F8)) { yield return wait; }
         foreach (float wait in Click("Next launch: off")) { yield return wait; }
         Check("Click plans to turn Ballistics on", _savedChoices.Choices.IsWantedOn(FindRow(Ballistics).File!));
@@ -201,6 +215,22 @@ internal sealed class SelfTestRunner
         foreach (float wait in Screenshot("recovered")) { yield return wait; }
     }
 
+    // Needs so many files in the Mods folder that the list scrolls.
+    private IEnumerator<float> ManyModsScenario()
+    {
+        foreach (float wait in Press(F8)) { yield return wait; }
+        foreach (float wait in Screenshot("many")) { yield return wait; }
+
+        // Below the panel but still on the screen, so that the click can reach it.
+        Vector2 hiddenSwitch = _buttons["Next launch: on"].Find(place => place.y > Screen.height * 0.85f);
+        Check("A switch is hidden below the panel", hiddenSwitch.y > 0 && hiddenSwitch.y < Screen.height, $"{hiddenSwitch.y}");
+
+        int pendingBefore = _savedChoices.Choices.Pending.Count;
+        foreach (float wait in ClickAt(hiddenSwitch)) { yield return wait; }
+        Check("A hidden switch ignores clicks", _savedChoices.Choices.Pending.Count == pendingBefore);
+        foreach (float wait in Press(F8)) { yield return wait; }
+    }
+
     private static IEnumerable<float> Press(byte key)
     {
         WindowsInput.Key(key, isDown: true);
@@ -217,7 +247,12 @@ internal sealed class SelfTestRunner
             yield break;
         }
 
-        WindowsInput.MoveMouse(places[0]);
+        foreach (float wait in ClickAt(places[0])) { yield return wait; }
+    }
+
+    private static IEnumerable<float> ClickAt(Vector2 place)
+    {
+        WindowsInput.MoveMouse(place);
         yield return 0.2f;
         WindowsInput.MouseButton(isDown: true);
         yield return 0.15f;

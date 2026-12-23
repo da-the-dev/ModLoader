@@ -14,16 +14,29 @@ internal sealed class SettingsTab(MelonLogger.Instance logger)
     // The setting being typed into, if any. Its text only reaches the setting when the player is done.
     private MelonPreferences_Entry? _editedEntry;
     private TextBox? _textBox;
+    private Rect _textBoxArea;
 
     private MelonPreferences_Entry? _rejectedEntry;
     private string _rejection = "";
 
     public bool IsTyping => _textBox != null;
 
-    public void StopTyping()
+    /// <summary>Why the last change was refused, or empty.</summary>
+    public string Rejection => _rejectedEntry == null ? "" : _rejection;
+
+    /// <summary>Saves what the player has typed so far, if they are typing.</summary>
+    public void FinishTyping()
     {
+        if (_editedEntry == null || _textBox == null)
+        {
+            return;
+        }
+
+        MelonPreferences_Entry entry = _editedEntry;
+        string text = _textBox.Text;
         _editedEntry = null;
         _textBox = null;
+        ChangeFromText(entry, entry.GetReflectedType(), text);
     }
 
     public void Draw(Rect area)
@@ -37,6 +50,14 @@ internal sealed class SettingsTab(MelonLogger.Instance logger)
 
         float width = area.width - ScrollArea.BarWidth;
         _list.Begin(area, CountLines(categories) * LineHeight);
+
+        // Before any button gets the click, or the button would keep it and the typed text would be lost.
+        Event current = Event.current;
+        if (current.type == EventType.MouseDown && !_textBoxArea.Contains(current.mousePosition))
+        {
+            FinishTyping();
+        }
+
         float top = 0;
         foreach (MelonPreferences_Category category in categories)
         {
@@ -77,13 +98,14 @@ internal sealed class SettingsTab(MelonLogger.Instance logger)
         {
             DrawBool(area, entry);
         }
-        else if (type.IsEnum)
+        else if (type.IsEnum && !type.IsDefined(typeof(FlagsAttribute), inherit: false))
         {
             DrawEnum(area, entry, type);
         }
         else
         {
-            DrawTyped(area, entry, type);
+            // Includes [Flags] enums, which are typed as "Read, Write".
+            DrawTyped(area, entry);
         }
     }
 
@@ -99,33 +121,34 @@ internal sealed class SettingsTab(MelonLogger.Instance logger)
     private void DrawEnum(Rect area, MelonPreferences_Entry entry, Type type)
     {
         const float ArrowWidth = 30;
-        Array choices = Enum.GetValues(type);
-        int index = Array.IndexOf(choices, entry.BoxedValue);
+
+        // Some enums have two names for one value. Keeping both would make the arrows stop there.
+        List<object> choices = Enum.GetValues(type).Cast<object>().Distinct().ToList();
+        int index = choices.IndexOf(entry.BoxedValue);
 
         if (Controls.Button(new Rect(area.x, area.y, ArrowWidth, area.height), "<", index > 0))
         {
-            Change(entry, choices.GetValue(index - 1)!);
+            Change(entry, choices[index - 1]);
         }
 
         var nameArea = new Rect(area.x + ArrowWidth + Controls.Gap, area.y, area.width - (2 * ArrowWidth), area.height);
         Controls.Text(nameArea, SettingText.Format(entry.BoxedValue), Controls.TextColor);
 
         var nextArea = new Rect(area.xMax - ArrowWidth, area.y, ArrowWidth, area.height);
-        if (Controls.Button(nextArea, ">", index < choices.Length - 1))
+        if (Controls.Button(nextArea, ">", index < choices.Count - 1))
         {
-            Change(entry, choices.GetValue(index + 1)!);
+            Change(entry, choices[index + 1]);
         }
     }
 
-    private void DrawTyped(Rect area, MelonPreferences_Entry entry, Type type)
+    private void DrawTyped(Rect area, MelonPreferences_Entry entry)
     {
         if (_editedEntry == entry && _textBox != null)
         {
+            _textBoxArea = area;
             if (_textBox.Draw(area))
             {
-                string text = _textBox.Text;
-                StopTyping();
-                ChangeFromText(entry, type, text);
+                FinishTyping();
             }
 
             return;
@@ -137,6 +160,7 @@ internal sealed class SettingsTab(MelonLogger.Instance logger)
         {
             _editedEntry = entry;
             _textBox = new TextBox(current);
+            _textBoxArea = area;
         }
     }
 

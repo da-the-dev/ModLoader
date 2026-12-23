@@ -31,6 +31,9 @@ internal sealed class Panel(SavedChoices savedChoices, LogBuffer logBuffer, Melo
 
     public bool IsTyping => _settingsTab.IsTyping;
 
+    /// <summary>Why the last settings change was refused, or empty.</summary>
+    public string SettingsRejection => _settingsTab.Rejection;
+
     public void Toggle()
     {
         if (IsOpen)
@@ -53,7 +56,7 @@ internal sealed class Panel(SavedChoices savedChoices, LogBuffer logBuffer, Melo
     public void Close()
     {
         IsOpen = false;
-        _settingsTab.StopTyping();
+        _settingsTab.FinishTyping();
         _inputGuard.Release();
     }
 
@@ -138,7 +141,7 @@ internal sealed class Panel(SavedChoices savedChoices, LogBuffer logBuffer, Melo
         {
             if (Controls.Button(new Rect(left, area.y, TabWidth, area.height), $"{tab}", isSelected: tab == CurrentTab))
             {
-                _settingsTab.StopTyping();
+                _settingsTab.FinishTyping();
                 CurrentTab = tab;
             }
 

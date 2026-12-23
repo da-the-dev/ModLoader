@@ -9,23 +9,18 @@ internal sealed class TextBox(string startText)
 {
     public string Text { get; private set; } = startText;
 
-    /// <summary>Returns true when the player finishes with Enter or by clicking somewhere else.</summary>
+    /// <summary>Returns true when the player presses Enter.</summary>
     public bool Draw(Rect area)
     {
-        bool isFinished = HandleEvent(area);
+        bool isFinished = HandleKey();
         Controls.Fill(area, Color.black);
         Controls.Text(new Rect(area.x + 6, area.y, area.width - 12, area.height), Text + "_", Controls.TextColor);
         return isFinished;
     }
 
-    private bool HandleEvent(Rect area)
+    private bool HandleKey()
     {
         Event current = Event.current;
-        if (current.type == EventType.MouseDown)
-        {
-            return !area.Contains(current.mousePosition);
-        }
-
         if (current.type != EventType.KeyDown)
         {
             return false;

@@ -67,7 +67,8 @@ internal sealed class SafeStart(string dataFolder, MelonLogger.Instance logger)
         return MessageBox(
             IntPtr.Zero,
             "The game closed before reaching the main menu last time. A mod may have caused it.\n\n"
-                + "Start with all mods off? You can bring them back with \"Restore previous\" in the mod panel.\n\n"
+                + "Start with all mods off? You can bring them back with \"Restore previous\" in the mod panel. "
+                + "Mods in subfolders stay on.\n\n"
                 + $"With no answer in {AnswerTimeout.TotalSeconds} seconds, mods will be off.",
             BoxTitle,
             YesNoButtons | WarningIcon | BringToFront);
