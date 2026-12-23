@@ -10,7 +10,7 @@ namespace ModLoader.Mod;
 
 /// <summary>
 /// MelonLoader creates this class at startup and calls its On... methods.
-/// It is a plugin because plugins start before the Mods folder is scanned.
+/// It is a plugin because plugins load before the Mods folder is scanned.
 /// </summary>
 public sealed class ModLoaderMelon : MelonPlugin
 {
