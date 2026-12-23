@@ -1,0 +1,8 @@
+bin/
+obj/
+.DS_Store
+*.user
+# machine-specific game path
+Local.props
+# never commit game or generated interop assemblies
+lib/

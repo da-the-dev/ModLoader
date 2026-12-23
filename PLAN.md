@@ -1,0 +1,113 @@
+# ModLoader: implementation plan
+
+An in-game panel for managing Iron Nest mods. It runs on top of MelonLoader and
+does not replace it.
+
+## Goal
+
+Press a key, see every installed mod, turn each one on or off, and know whether
+the change is live or needs a restart.
+
+**Not in v1:** downloading or updating mods, Nexus integration, load-order
+editing, BepInEx support.
+
+## Environment (shared by all three repos)
+
+| | |
+|---|---|
+| Game | Unity 6000.3.21f1, IL2CPP, x64 |
+| Loader | MelonLoader 0.7.3, .NET 6 runtime, in the CrossOver bottle `Steam x64` |
+| Mod target | `net6.0` class library |
+| Build machine | macOS. **No .NET SDK is installed yet**: `brew install dotnet` |
+| References | `MelonLoader/net6/*.dll` and `MelonLoader/Il2CppAssemblies/*.dll` in the game folder |
+| Currently | Mods are off: `version.dll` is renamed to `version.dll.off` |
+
+The game path goes in an untracked `Local.props`. Game and interop DLLs are
+referenced in place and never committed.
+
+## What we know
+
+Confirmed by reading MelonLoader 0.7.3's metadata (names only, not behaviour):
+
+- `MelonPlugin` has `OnPreModsLoaded`, so a plugin can act before mods load.
+- `MelonBase` has `RegisteredMelons`, `Unregister`, `Register`,
+  `OnDeinitializeMelon` and a per-mod `HarmonyInstance`.
+- `MelonFolderHandler` has name and path exclusions, but they may not be public.
+- The game ships `IMGUIModule` and `Unity.InputSystem`.
+
+## Design
+
+**One DLL, installed in `Plugins/`**, so it loads before `Mods/` is scanned.
+
+### Turning mods off
+
+| Method | When it applies | How |
+|---|---|---|
+| **Restart toggle** (default) | Next launch | Save the wanted state. In `OnPreModsLoaded`, rename `X.dll` to `X.dll.disabled`, or back |
+| **Live toggle** (opt-in) | Immediately | Only for mods that declare support |
+
+Calling `Unregister()` on any mod is tempting, but it can't undo what that mod
+already did: spawned objects, edited game data, registered IL2CPP types. So live
+toggling stays opt-in.
+
+### Contract for live toggling
+
+A mod opts in by having these public members on its main class, found by
+reflection. No shared DLL means no version conflicts and no hard dependency.
+
+    bool ModEnabled { get; set; }   // setter must fully apply or revert
+    bool CanToggleNow { get; }      // optional; false = locked, e.g. mid-mission
+
+Balistics and Commander should both implement it.
+
+### Panel
+
+- Hotkey, default F8, configurable.
+- Per mod: name, version, author, state, and one of *live* / *needs restart* /
+  *failed to load*.
+- "Disable all" and "Restore previous".
+- Settings editor for `MelonPreferences` entries (bool, number, string, enum).
+- Last 200 log lines, filterable by mod.
+- IMGUI first, since it's quick and independent of game UI.
+- While open: free the cursor and block game input.
+
+### Safety
+
+- The plugin never disables itself.
+- If the previous launch never reached the main menu, offer to start with all
+  mods off. Uses a marker file that is deleted when the menu loads.
+- Never delete files, only rename. If both names exist, touch neither and report.
+
+## Milestones
+
+**M0: Toolchain.** Install the SDK, build an empty plugin, copy it into the game.
+*Done when* its name appears in `MelonLoader/Latest.log`.
+This also unblocks the other two repos.
+
+**M1: Read-only list.** Panel opens in the menu and in a mission.
+*Done when* it lists IronNestBallistics 1.1.3 correctly, and clicks don't reach
+the game underneath.
+
+**M2: Restart toggle.** *Done when* a mod can be turned off and on across two
+launches, and an interrupted rename recovers.
+
+**M3: Live toggle.** *Done when* a small test mod switches without a restart.
+
+**M4: Settings, log view, crash recovery.** *Done when* a mod that crashes on
+startup can be disabled without leaving the game.
+
+## To verify
+
+1. Does `OnPreModsLoaded` run before the folder scan, or after files are listed?
+   If after, renames only take effect one launch later. **Check in M0.**
+2. Are DLLs locked under Wine once loaded? This doesn't matter if we rename before
+   loading.
+3. Which cursor and input system must be paused? Start with `EscapeMenuOpenBlocker`
+   and the input action maps.
+4. IronNestBallistics keeps its own `config.cfg`, so its settings won't appear in a
+   `MelonPreferences` editor. Accept that for v1.
+
+## Name
+
+"ModLoader" suggests a replacement for MelonLoader. For publishing, consider
+something like "Iron Nest Mod Manager".
