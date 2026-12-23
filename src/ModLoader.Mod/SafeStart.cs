@@ -9,8 +9,10 @@ namespace ModLoader.Mod;
 /// </summary>
 internal sealed class SafeStart(string dataFolder, MelonLogger.Instance logger)
 {
-    private const uint AnswerTimeoutInMilliseconds = 20_000;
+    private const string BoxTitle = "ModLoader: the last launch failed";
     private const int AnswerNo = 7;
+
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(20);
 
     private readonly LaunchMarker _marker = new(Path.Combine(dataFolder, "launch-in-progress"));
 
@@ -60,19 +62,40 @@ internal sealed class SafeStart(string dataFolder, MelonLogger.Instance logger)
         const uint WarningIcon = 0x30;
         const uint BringToFront = 0x10000;
 
-        return MessageBoxTimeout(
+        // Windows has MessageBoxTimeout, but Wine ignores its time limit and waits forever.
+        using var timer = new Timer(_ => AnswerYes(), null, AnswerTimeout, Timeout.InfiniteTimeSpan);
+        return MessageBox(
             IntPtr.Zero,
             "The game closed before reaching the main menu last time. A mod may have caused it.\n\n"
                 + "Start with all mods off? You can bring them back with \"Restore previous\" in the mod panel.\n\n"
-                + "With no answer in 20 seconds, mods will be off.",
-            "ModLoader",
-            YesNoButtons | WarningIcon | BringToFront,
-            languageId: 0,
-            AnswerTimeoutInMilliseconds);
+                + $"With no answer in {AnswerTimeout.TotalSeconds} seconds, mods will be off.",
+            BoxTitle,
+            YesNoButtons | WarningIcon | BringToFront);
     }
 
-    [DllImport("user32.dll", EntryPoint = "MessageBoxTimeoutW", CharSet = CharSet.Unicode)]
+    // Does what clicking the Yes button does. If the player has already answered, there is no box to find.
+    private static void AnswerYes()
+    {
+        const string MessageBoxClass = "#32770";
+        const uint ButtonPressed = 0x0111;
+        const nint YesButton = 6;
+
+        IntPtr box = FindWindow(MessageBoxClass, BoxTitle);
+        if (box != IntPtr.Zero)
+        {
+            PostMessage(box, ButtonPressed, YesButton, 0);
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "MessageBoxW", CharSet = CharSet.Unicode)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int MessageBoxTimeout(
-        IntPtr owner, string text, string caption, uint type, ushort languageId, uint timeoutInMilliseconds);
+    private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
+
+    [DllImport("user32.dll", EntryPoint = "FindWindowW", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr FindWindow(string className, string title);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool PostMessage(IntPtr window, uint message, nint wordParameter, nint longParameter);
 }
