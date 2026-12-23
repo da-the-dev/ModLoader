@@ -8,6 +8,14 @@
     <InteropDir>$(GameDir)/MelonLoader/Il2CppAssemblies</InteropDir>
   </PropertyGroup>
 
+  <!-- Build with -p:SelfTest=true to include the in-game tests. Release builds leave them out. -->
+  <PropertyGroup Condition="'$(SelfTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);SELF_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SelfTest)' != 'true'">
+    <Compile Remove="SelfTest/**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../ModLoader.Core/ModLoader.Core.csproj" />
     <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.28.0" PrivateAssets="all" />
@@ -19,9 +27,15 @@
     <Reference Include="0Harmony" HintPath="$(MelonLoaderDir)/0Harmony.dll" Private="false" />
     <Reference Include="Il2CppInterop.Runtime" HintPath="$(MelonLoaderDir)/Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="Il2CppInterop.Common" HintPath="$(MelonLoaderDir)/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="Mono.Cecil" HintPath="$(MelonLoaderDir)/Mono.Cecil.dll" Private="false" />
     <Reference Include="Il2Cppmscorlib" HintPath="$(InteropDir)/Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(InteropDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(InteropDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(InteropDir)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(InteropDir)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(InteropDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(InteropDir)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(InteropDir)/Unity.InputSystem.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="CheckGameDir" BeforeTargets="PrepareForBuild">
