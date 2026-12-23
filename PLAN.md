@@ -37,7 +37,7 @@ Confirmed by reading MelonLoader 0.7.3's metadata (names only, not behaviour):
 
 ## Design
 
-**One DLL, installed in `Plugins/`**, so it loads before `Mods/` is scanned.
+**A plugin**, installed in `Plugins/` so it loads before `Mods/` is scanned. Its logic is in a second DLL in `UserLibs/`.
 
 ### Turning mods off
 
@@ -96,16 +96,20 @@ launches, and an interrupted rename recovers.
 **M4: Settings, log view, crash recovery.** *Done when* a mod that crashes on
 startup can be disabled without leaving the game.
 
-## To verify
+## Answers from the game
 
-1. Does `OnPreModsLoaded` run before the folder scan, or after files are listed?
-   If after, renames only take effect one launch later. **Check in M0.**
-2. Are DLLs locked under Wine once loaded? This doesn't matter if we rename before
-   loading.
-3. Which cursor and input system must be paused? Start with `EscapeMenuOpenBlocker`
-   and the input action maps.
-4. IronNestBallistics keeps its own `config.cfg`, so its settings won't appear in a
-   `MelonPreferences` editor. Accept that for v1.
+1. `OnPreModsLoaded` runs before MelonLoader lists the files in `Mods/`, so renames work in the same launch. It has
+   already listed the folders by then, so ModLoader only renames files.
+2. Whether Wine locks loaded DLLs doesn't matter, because files are renamed before they load.
+3. The game has its own lock for menus, `InteractionLockBroker`. The panel takes that lock, then pauses every input
+   action that is still on. In the main menu there are 38.
+4. IronNestBallistics keeps its own `config.cfg`, so its settings don't appear in the Settings tab. Accepted for v1.
+
+## Not tested yet
+
+- Opening the panel during a mission. The automatic tests stay in the main menu, because missions write campaign
+  progress.
+- Whether the "start with all mods off?" box is visible in front of the game window. Its timeout is tested.
 
 ## Name
 
