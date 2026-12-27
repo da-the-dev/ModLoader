@@ -41,7 +41,7 @@ jobs:
           path: .stubs
           persist-credentials: false
       - name: Get MelonLoader
-        run: bash tools/release/melonloader.sh .stubs
+        run: bash tools/publish/melonloader.sh .stubs
       - name: Use them as the game folder
         run: echo "GameDir=$GITHUB_WORKSPACE/.stubs" >> "$GITHUB_ENV"
       - run: dotnet restore --locked-mode

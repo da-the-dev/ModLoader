@@ -40,7 +40,7 @@ jobs:
           path: .stubs
           persist-credentials: false
       - name: Get MelonLoader
-        run: bash tools/release/melonloader.sh .stubs
+        run: bash tools/publish/melonloader.sh .stubs
       - name: Use them as the game folder
         run: echo "GameDir=$GITHUB_WORKSPACE/.stubs" >> "$GITHUB_ENV"
       - run: dotnet restore --locked-mode
@@ -51,7 +51,7 @@ jobs:
           -p:DebugType=none -p:ContinuousIntegrationBuild=true -p:PathMap="$GITHUB_WORKSPACE=/src"
       - name: Make the zip
         run: >
-          python3 tools/release/pack.py src/ModLoader.Mod/bin/Release/net6.0
+          python3 tools/publish/pack.py src/ModLoader.Mod/bin/Release/net6.0
           "ModLoader-${{ steps.version.outputs.version }}.zip" 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
