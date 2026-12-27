@@ -1,23 +1,28 @@
 # ModLoader
 
-An in-game panel for turning mods on and off in IRON NEST: Heavy Turret Simulator. It runs on top of MelonLoader.
+Turns mods on and off inside IRON NEST: Heavy Turret Simulator. It adds a Mods tab to the game's settings clipboard, and
+runs on top of MelonLoader.
 [PLAN.md](PLAN.md) has the design.
 
-## Using the panel
+## Using it
 
-Press F8. The game stops reacting to the mouse and keyboard until you close the panel.
+Open the settings and click the Mods tab, next to Controls. In the main menu, that is the settings clipboard on the desk.
+During a mission, press Esc and choose the settings there.
 
-| Tab | What it does |
+| View | What it does |
 |---|---|
 | Mods | "Next launch" turns a mod on or off after a restart. "Now" appears on mods that can switch while the game runs. "Disable all" remembers what was on, and "Restore previous" brings it back |
-| Settings | Changes the settings that mods keep in MelonLoader's preferences, including the panel's own key. Click a value to type, and press Enter to save it |
+| Settings | Changes the settings that mods keep in MelonLoader's preferences. They are saved as soon as you change them. In a text box, press Enter or click somewhere else to save |
 | Log | Shows the last 200 log lines, for all mods or one |
+
+If the Mods tab is missing after a game update, rename a mod in the `Mods` folder from `X.dll` to `X.dll.disabled` to turn
+it off.
 
 If the game closes before it reaches the main menu, ModLoader asks at the next launch whether to start with all mods
 off. With no answer in 20 seconds, it turns them off.
 
 To turn a mod off, ModLoader renames `X.dll` to `X.dll.disabled`. It never deletes a mod. If both names exist, it
-leaves them alone and says so in the panel. Your choices are in `UserData/ModLoader/choices.json`.
+leaves them alone and says so in the list. Your choices are in `UserData/ModLoader/choices.json`.
 
 ## Let your mod switch live
 
@@ -60,37 +65,58 @@ game and look for its startup line in `<GameDir>/MelonLoader/Latest.log`.
 
 ### Tests inside the game
 
-The self-test presses real keys and clicks real buttons, so it needs the game window in front. It uses
-IronNestBallistics 1.1.3 as the mod to switch. Back up the game folder's `Mods` and `UserData` first.
+The self-test clicks and types in the game's UI and then quits. It leaves your mouse alone and runs behind other windows,
+so you can keep working. Only one copy of the game can run at a time.
 
-1. Run `dotnet build` and copy `ToggleTestMod.dll` from `tests/ToggleTestMod/bin/Debug/net6.0` to the game's `Mods`.
-2. Run `dotnet build src/ModLoader.Mod -t:Deploy -p:SelfTest=true`.
-3. Write a scenario name to `UserData/ModLoader/selftest.txt` and start the game. It quits when the test ends.
-4. Look for `SELFTEST` lines in `MelonLoader/Latest.log`. Screenshots are in `UserData/ModLoader`.
+Run it on a copy of the game, so the real install stays as it is. The copy shares its saves with the real install. The
+test stays in the main menu, which doesn't write campaign progress. In zsh:
+
+```bash
+bottle="$HOME/Library/Application Support/CrossOver/Bottles/Steam x64/drive_c"
+game="$bottle/Program Files (x86)/Steam/steamapps/common/Iron Nest Heavy Turret Simulator"
+copy="$bottle/ModLoaderTest"                   # must not exist yet
+cp -Rc "$game" "$copy"                         # an APFS clone, which takes almost no space
+[ -f "$copy/version.dll.off" ] && mv "$copy/version.dll.off" "$copy/version.dll"
+printf 2950790 > "$copy/steam_appid.txt"       # stops Steam from starting the real install instead
+dotnet build
+cp tests/ToggleTestMod/bin/Debug/net6.0/ToggleTestMod.dll "$copy/Mods"
+dotnet build src/ModLoader.Mod -t:Deploy -p:SelfTest=true -p:GameDir="$copy"
+mkdir -p "$copy/UserData/ModLoader"
+printf change > "$copy/UserData/ModLoader/selftest.txt"          # the scenario
+"/Applications/CrossOver Preview.app/Contents/SharedSupport/CrossOver/bin/wine" --bottle "Steam x64" \
+    'C:\ModLoaderTest\Iron Nest Heavy Turret Simulator.exe'
+```
+
+The copy's `Mods` folder also needs IronNestBallistics 1.1.3, turned on, because the test switches it. Remove other mods.
+Look for `SELFTEST` lines in the copy's `MelonLoader/Latest.log`. Screenshots are in `UserData/ModLoader`. Delete the copy
+afterwards.
 
 Run the scenarios in this order, because each one checks what the launch before it set up:
 
 | Scenario | Checks |
 |---|---|
-| `panel` | The list, live switching, settings, log, and giving the input back. Plans to turn Ballistics off |
-| `disabled` | Ballistics is off. Plans to turn it on again |
-| `enabled` | Ballistics is back. Tries "Disable all" and "Restore previous" |
+| `settings` | Editing settings, and the log. Changes a setting of ToggleTestMod |
+| `change` | The mod list, live switching and the game's own tabs, on the Esc clipboard. Plans to turn IronNestBallistics off |
+| `disabled` | IronNestBallistics is off and the setting was kept, on the main menu's clipboard. Plans to turn it on again |
+| `enabled` | IronNestBallistics is back. Tries "Disable all" and "Restore previous". Copy ten more mod files to `Mods` first, so the list scrolls |
 | `recovered` | Copy `CrashTestMod.dll` to `Mods` first and start the game twice. The first launch crashes, and the second starts with mods off |
-| `many` | Copy ten more mod files to `Mods` first, so the list scrolls. Rows that are out of view ignore clicks |
 
-Wait about ten seconds between launches, or Steam ignores the second one. Afterwards remove both test mods and
-`selftest.txt`, and deploy again without `-p:SelfTest=true`.
+`settings real` uses the real mouse and keyboard instead, and so does any other scenario with `real` after its name. Keep the
+game in front and don't touch the mouse or keyboard. If another window comes to the front, results say `INTERRUPTED`.
+
+`SelfTest=true dotnet format --verify-no-changes` includes the self-test in the style check.
 
 ## Unity calls that fail in this game
 
 The game is built without parts of Unity, and MelonLoader can't always put them back. These compile and then fail
 while the game runs:
 
-| Call | What happens | Used here instead |
+| Call | What happens | Use instead |
 |---|---|---|
-| Text in Unity's default font | Nothing is drawn, and there is no error | The game's own `LiberationSans`, see `PanelFont` |
-| `GUILayout`, `GUI.TextField`, `GUI.BeginScrollView` | Exception | `Controls`, `TextBox` and `ScrollArea` |
-| `GUI.Button` | Never reports a click when there are several buttons | `Controls.Button` |
+| Text in Unity's default font | Nothing is drawn, and there is no error | One of the game's fonts, or a copy of one of its labels |
+| `GUILayout`, `GUI.TextField`, `GUI.BeginScrollView` | Exception | Copies of the game's own UI, see `Parts` |
+| `GUI.Button` | Never reports a click when there are several buttons | The same |
+| `UnityEvent<bool>` with a C# listener | The listener always gets `true` | Ask the check box for its state, see `Parts.CheckBox` |
 | `UnityEngine.Input` | Exception, because the game uses the newer Input System | `Keyboard.current` |
 | `MessageBoxTimeout` under Wine | Ignores the time limit | Our own timer in `SafeStart` |
 
@@ -102,7 +128,7 @@ A `?` type in the Mod project can also fail the build with error CS0656. Copy `N
 |---|---|
 | `src/ModLoader.Core` | Logic with no Unity or game types |
 | `src/ModLoader.Mod` | Entry point and Unity calls |
-| `src/ModLoader.Mod/Ui` | The panel |
+| `src/ModLoader.Mod/Clipboard` | The Mods tab |
 | `src/ModLoader.Mod/SelfTest` | Tests that run inside the game. Left out of normal builds |
 | `tests/ModLoader.Tests` | xUnit tests for Core |
 | `tests/ToggleTestMod`, `tests/CrashTestMod` | Mods for testing ModLoader in the game. Never release them |

@@ -274,9 +274,12 @@ internal sealed class SelfTestRunner
         foreach (float wait in Click("Mods")) { yield return wait; }
         foreach (float wait in Screenshot("many")) { yield return wait; }
 
-        Vector2 lastSwitch = GameScreen.PositionOf(GameScreen.FindTexts("Next launch")[^1]);
-        foreach (float wait in _player.Click(lastSwitch)) { yield return wait; }
-        Check("A switch below the list ignores clicks", _savedChoices.Choices.Pending.Count == 0, $"{lastSwitch}, {Screen.height} high");
+        // Just below the list, about where the Close button is. Further down would be off the screen.
+        float closeButton = GameScreen.PositionOf(FindOnPage("ContentCtn/ButtonSecondaryUGUI (close)")).y;
+        Vector2 hiddenSwitch = GameScreen.FindTexts("Next launch").ConvertAll(GameScreen.PositionOf).Find(place => place.y > closeButton - 20);
+        Check("A switch is hidden below the list", hiddenSwitch.y > 0 && hiddenSwitch.y < Screen.height, $"{hiddenSwitch}, {Screen.height} high");
+        foreach (float wait in _player.Click(hiddenSwitch)) { yield return wait; }
+        Check("A hidden switch ignores clicks", _savedChoices.Choices.Pending.Count == 0);
 
         // That click can land beside the clipboard, which may close it.
         Check("The settings are still open", _tabs.FindVisible() != null);

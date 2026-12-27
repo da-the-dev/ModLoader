@@ -1,11 +1,11 @@
 # ModLoader: implementation plan
 
-An in-game panel for managing Iron Nest mods. It runs on top of MelonLoader and
+A Mods tab on the game's settings clipboard. It runs on top of MelonLoader and
 does not replace it.
 
 ## Goal
 
-Press a key, see every installed mod, turn each one on or off, and know whether
+Open the game's settings, see every installed mod, turn each one on or off, and know whether
 the change is live or needs a restart.
 
 **Not in v1:** downloading or updating mods, Nexus integration, load-order
@@ -20,7 +20,6 @@ editing, BepInEx support.
 | Mod target | `net6.0` class library |
 | Build machine | macOS with the .NET 10 SDK: `brew install dotnet@10 && brew link dotnet@10` |
 | References | `MelonLoader/net6/*.dll` and `MelonLoader/Il2CppAssemblies/*.dll` in the game folder |
-| Currently | Mods are off: `version.dll` is renamed to `version.dll.off` |
 
 The game path goes in an untracked `Local.props`. Game and interop DLLs are
 referenced in place and never committed.
@@ -60,16 +59,24 @@ reflection. No shared DLL means no version conflicts and no hard dependency.
 
 Balistics and Commander should both implement it.
 
-### Panel
+### The Mods tab
 
-- Hotkey, default F8, configurable.
+The game has two settings clipboards, one in the main menu and one behind Esc. Both belong to the scene that is always
+loaded, and ModLoader adds the same tab to each.
+
+- Three views: mods, settings and log.
 - Per mod: name, version, author, state, and one of *live* / *needs restart* /
   *failed to load*.
 - "Disable all" and "Restore previous".
 - Settings editor for `MelonPreferences` entries (bool, number, string, enum).
 - Last 200 log lines, filterable by mod.
-- IMGUI first, since it's quick and independent of game UI.
-- While open: free the cursor and block game input.
+- Every part is a copy of one on the game's settings page, so it looks the same. The copies lose the game's own scripts
+  first, because those would change the game's settings or the leaderboard name.
+- The clipboard already frees the mouse and stops the player, so ModLoader doesn't touch the input.
+- If the page isn't built as expected, for example after a game update, ModLoader writes an error to the log and leaves
+  the game's settings alone.
+
+Version 1.0 had its own window on F8 instead. It was removed in 1.1.
 
 ### Safety
 
@@ -84,7 +91,7 @@ Balistics and Commander should both implement it.
 *Done when* its name appears in `MelonLoader/Latest.log`.
 This also unblocks the other two repos.
 
-**M1: Read-only list.** Panel opens in the menu and in a mission.
+**M1: Read-only list.** The list opens in the menu and in a mission.
 *Done when* it lists IronNestBallistics 1.1.3 correctly, and clicks don't reach
 the game underneath.
 
@@ -101,13 +108,13 @@ startup can be disabled without leaving the game.
 1. `OnPreModsLoaded` runs before MelonLoader lists the files in `Mods/`, so renames work in the same launch. It has
    already listed the folders by then, so ModLoader only renames files.
 2. Whether Wine locks loaded DLLs doesn't matter, because files are renamed before they load.
-3. The game has its own lock for menus, `InteractionLockBroker`. The panel takes that lock, then pauses every input
-   action that is still on. In the main menu there are 38.
+3. The game's settings clipboard can take another tab. A copied tab button switches pages without a patch, once it has its
+   own page and click event.
 4. IronNestBallistics keeps its own `config.cfg`, so its settings don't appear in the Settings tab. Accepted for v1.
 
 ## Not tested yet
 
-- Opening the panel during a mission. The automatic tests stay in the main menu, because missions write campaign
+- Opening the Mods tab during a mission. The automatic tests stay in the main menu, because missions write campaign
   progress.
 - Whether the "start with all mods off?" box is visible in front of the game window. Its timeout is tested.
 
