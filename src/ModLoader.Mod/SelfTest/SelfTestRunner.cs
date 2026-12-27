@@ -24,6 +24,7 @@ internal sealed class SelfTestRunner
 
     private readonly ClipboardTabs _tabs;
     private readonly SavedChoices _savedChoices;
+    private readonly ScoreBlock _scoreBlock;
     private readonly Player _player;
     private readonly MelonLogger.Instance _logger;
     private readonly string _dataFolder = Path.Combine(MelonEnvironment.UserDataDirectory, "ModLoader");
@@ -31,15 +32,16 @@ internal sealed class SelfTestRunner
     private IEnumerator<float>? _steps;
     private float _resumeTime;
 
-    private SelfTestRunner(ClipboardTabs tabs, SavedChoices savedChoices, Player player, MelonLogger.Instance logger)
+    private SelfTestRunner(ClipboardTabs tabs, SavedChoices savedChoices, ScoreBlock scoreBlock, Player player, MelonLogger.Instance logger)
     {
         _tabs = tabs;
         _player = player;
+        _scoreBlock = scoreBlock;
         _savedChoices = savedChoices;
         _logger = logger;
     }
 
-    public static void Start(ClipboardTabs tabs, SavedChoices savedChoices, MelonLogger.Instance logger)
+    public static void Start(ClipboardTabs tabs, SavedChoices savedChoices, ScoreBlock scoreBlock, MelonLogger.Instance logger)
     {
         string scenarioFile = Path.Combine(MelonEnvironment.UserDataDirectory, "ModLoader", "selftest.txt");
         if (!File.Exists(scenarioFile))
@@ -50,7 +52,7 @@ internal sealed class SelfTestRunner
         string[] words = File.ReadAllText(scenarioFile).Trim().Split(' ');
         string scenario = words[0];
         var player = new Player(usesRealInput: words.Contains("real"));
-        var runner = new SelfTestRunner(tabs, savedChoices, player, logger);
+        var runner = new SelfTestRunner(tabs, savedChoices, scoreBlock, player, logger);
         MelonEvents.OnSceneWasLoaded.Subscribe((_, sceneName) =>
         {
             if (sceneName == "Main Menu")
@@ -71,6 +73,7 @@ internal sealed class SelfTestRunner
             "disabled" => DisabledScenario(),
             "enabled" => EnabledScenario(),
             "recovered" => RecoveredScenario(),
+            "scores" => ScoresScenario(),
             _ => throw new InvalidOperationException($"Unknown scenario '{scenario}'."),
         };
         _resumeTime = Time.realtimeSinceStartup + 3;
@@ -340,6 +343,17 @@ internal sealed class SelfTestRunner
         foreach (float wait in Click("Next launch")) { yield return wait; }
         Check("The crashing mod can stay off", !_savedChoices.Choices.IsWantedOn(FindRow(CrashMod).File!));
         foreach (float wait in Screenshot("recovered")) { yield return wait; }
+    }
+
+    // Run it twice: first with mods, then with an empty Mods folder.
+    private IEnumerator<float> ScoresScenario()
+    {
+        ScoreChecks.Run(_scoreBlock, new HarmonyLib.Harmony("ModLoader.SelfTest"), Check);
+        foreach (float wait in OpenEscapeSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        int notices = GameScreen.FindTexts("Leaderboard scores are off while mods are running.").Count;
+        Check("The Mods tab says whether scores are off", notices == (ScoreBlock.AreModsRunning ? 1 : 0));
+        foreach (float wait in Screenshot("scores")) { yield return wait; }
     }
 
     private IEnumerable<float> OpenEscapeSettings()

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ModLoader.Mod.Clipboard;
 
 /// <summary>Lists the mods, with a check box for right now and one for the next launch.</summary>
-internal sealed class ModsView(SavedChoices savedChoices) : IView
+internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock) : IView
 {
     private const float SmallestModHeight = 88;
     private const float SpaceBetweenMods = 36;
@@ -65,10 +65,12 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
         });
         restore.interactable = savedChoices.Choices.Previous != null;
 
-        if (savedChoices.Choices.Pending.Count > 0)
-        {
-            page.ShowMessage("Restart the game to apply your changes.", Tone.Warning);
-        }
+        (string message, Tone tone) = ScoreText.Describe(
+            scoreBlock.Works,
+            ScoreBlock.AreModsRunning,
+            scoreBlock.IsRunModded,
+            needsRestart: savedChoices.Choices.Pending.Count > 0);
+        page.ShowMessage(message, tone);
     }
 
     /// <summary>Returns the height of the mod's part of the list. A long status takes more lines.</summary>
@@ -146,7 +148,7 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
     // Everything on the page that can change by itself, as one text that is easy to compare.
     private string DescribeAll()
     {
-        var states = new List<string>();
+        var states = new List<string> { $"{scoreBlock.IsRunModded}" };
         foreach (ModRow row in _rows)
         {
             states.Add($"{StateOf(row)} {row.LiveToggle?.IsOn()} {row.LiveToggle?.CanToggleNow()}");

@@ -5,7 +5,11 @@ using UnityEngine;
 namespace ModLoader.Mod.Clipboard;
 
 /// <summary>Keeps a Mods tab on each of the game's settings pages.</summary>
-internal sealed class ClipboardTabs(SavedChoices savedChoices, LogBuffer logBuffer, MelonLogger.Instance logger)
+internal sealed class ClipboardTabs(
+    SavedChoices savedChoices,
+    ScoreBlock scoreBlock,
+    LogBuffer logBuffer,
+    MelonLogger.Instance logger)
 {
     private readonly List<ClipboardTab> _tabs = [];
 
@@ -42,7 +46,7 @@ internal sealed class ClipboardTabs(SavedChoices savedChoices, LogBuffer logBuff
 
     private void Add(Transform settingsPage)
     {
-        List<IView> views = [new ModsView(savedChoices), new SettingsView(logger), new LogView(logBuffer)];
+        List<IView> views = [new ModsView(savedChoices, scoreBlock), new SettingsView(logger), new LogView(logBuffer)];
         try
         {
             _tabs.Add(ClipboardTab.Add(settingsPage, views));

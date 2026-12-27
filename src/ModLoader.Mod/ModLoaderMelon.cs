@@ -3,7 +3,7 @@ using MelonLoader.Utils;
 using ModLoader.Core;
 using ModLoader.Mod.Clipboard;
 
-[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.2.0", "ModLoader contributors")]
+[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.3.0", "ModLoader contributors")]
 // The names MelonLoader prints in Latest.log: developer first, then game.
 [assembly: MelonGame("Iron Nest", "Iron Nest Heavy Turret Simulator")]
 
@@ -21,6 +21,7 @@ public sealed class ModLoaderMelon : MelonPlugin
     private LogBuffer _logBuffer = null!;
     private SafeStart _safeStart = null!;
     private SavedChoices _savedChoices = null!;
+    private ScoreBlock _scoreBlock = null!;
 
     // Set in OnInitializeMelon. Null if the game quits before that.
     private ClipboardTabs? _tabs;
@@ -32,6 +33,7 @@ public sealed class ModLoaderMelon : MelonPlugin
         _logBuffer = LogCapture.Start();
         _safeStart = new SafeStart(dataFolder, LoggerInstance);
         _savedChoices = new SavedChoices(dataFolder, LoggerInstance);
+        _scoreBlock = new ScoreBlock(dataFolder, LoggerInstance);
     }
 
     /// <summary>The last moment before MelonLoader lists the files in the Mods folder.</summary>
@@ -49,17 +51,19 @@ public sealed class ModLoaderMelon : MelonPlugin
     /// <summary>Unity is ready and the other mods have loaded.</summary>
     public override void OnInitializeMelon()
     {
-        _tabs = new ClipboardTabs(_savedChoices, _logBuffer, LoggerInstance);
+        _scoreBlock.Start(HarmonyInstance);
+        _tabs = new ClipboardTabs(_savedChoices, _scoreBlock, _logBuffer, LoggerInstance);
         TextBoxKeys.Prepare(HarmonyInstance);
         MelonEvents.OnSceneWasLoaded.Subscribe(OnSceneLoaded);
 #if SELF_TEST
-        SelfTest.SelfTestRunner.Start(_tabs, _savedChoices, LoggerInstance);
+        SelfTest.SelfTestRunner.Start(_tabs, _savedChoices, _scoreBlock, LoggerInstance);
 #endif
         LoggerInstance.Msg($"{Info.Name} {Info.Version} started. Your mods are under Settings, on the Mods tab.");
     }
 
     public override void OnUpdate()
     {
+        _scoreBlock.Update();
         _tabs?.Update();
     }
 
