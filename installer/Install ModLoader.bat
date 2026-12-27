@@ -73,7 +73,10 @@ if exist "%SOURCE%Uninstall %MOD%.bat" copy /Y "%SOURCE%Uninstall %MOD%.bat" "%G
 echo.
 echo %MOD% is installed.
 if exist "%GAME%\%MOD_FILE%.disabled" echo It is turned off. Turn it on in the Mods tab.
-if not exist "%ProgramFiles%\dotnet\shared\Microsoft.NETCore.App\6.*" goto need_dotnet
+rem The game is x64. Windows on Arm keeps the x64 runtime in its own folder.
+set "DOTNET=%ProgramFiles%\dotnet"
+if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "DOTNET=%ProgramFiles%\dotnet\x64"
+if not exist "%DOTNET%\shared\Microsoft.NETCore.App\6.*" goto need_dotnet
 echo Start the game. The first start with MelonLoader can take a few minutes.
 goto done
 
