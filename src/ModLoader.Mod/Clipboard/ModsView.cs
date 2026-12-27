@@ -1,0 +1,146 @@
+using ModLoader.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ModLoader.Mod.Clipboard;
+
+/// <summary>Lists the mods, with a check box for right now and one for the next launch.</summary>
+internal sealed class ModsView(SavedChoices savedChoices) : IView
+{
+    private const float ModHeight = 88;
+    private const float SwitchWidth = 260;
+    private const float TextWidth = ModPage.Width - SwitchWidth - 10;
+
+    private List<ModRow> _rows = [];
+    private string _shownState = "";
+    private bool _hasChanged;
+
+    public string Name => "Mods";
+
+    public void Build(ModPage page)
+    {
+        // This opens every mod file, which is why it isn't done in IsOutOfDate.
+        _rows = savedChoices.ReadCatalog();
+        _hasChanged = false;
+
+        AddButtons(page);
+        float top = 0;
+        foreach (ModRow row in _rows)
+        {
+            AddMod(page, row, top);
+            top += ModHeight;
+        }
+
+        page.SetListHeight(top);
+
+        // Last, because reading a broken mod's switch above can set an error.
+        _shownState = DescribeAll();
+    }
+
+    public bool IsOutOfDate()
+    {
+        // Mods can also switch or lock themselves, for example while a shell is in flight.
+        return _hasChanged || DescribeAll() != _shownState;
+    }
+
+    private void AddButtons(ModPage page)
+    {
+        const float ButtonWidth = 270;
+        page.Parts.Button(page.Tools, new Rect(0, 0, ButtonWidth, Parts.RowHeight), "Disable all", () =>
+        {
+            savedChoices.DisableAll();
+            _hasChanged = true;
+        });
+
+        var restoreArea = new Rect(ButtonWidth + 10, 0, ButtonWidth, Parts.RowHeight);
+        Button restore = page.Parts.Button(page.Tools, restoreArea, "Restore previous", () =>
+        {
+            savedChoices.RestorePrevious();
+            _hasChanged = true;
+        });
+        restore.interactable = savedChoices.Choices.Previous != null;
+
+        if (savedChoices.Choices.Pending.Count > 0)
+        {
+            page.ShowMessage("Restart the game to apply your changes.", Tone.Warning);
+        }
+    }
+
+    private void AddMod(ModPage page, ModRow row, float top)
+    {
+        const float LineHeight = 26;
+        (string status, Tone tone) = ModStatusText.Describe(StateOf(row));
+
+        var titleArea = new Rect(0, top, TextWidth, 32);
+        var authorArea = new Rect(0, top + 30, TextWidth, LineHeight);
+        var statusArea = new Rect(0, top + 30 + LineHeight, TextWidth, LineHeight);
+        page.Parts.Label(page.List, titleArea, $"{row.Info.Name} {row.Info.Version}");
+        page.Parts.Label(page.List, authorArea, $"by {row.Info.Author}", Tone.Faint, Parts.SmallTextSize);
+        page.Parts.Label(page.List, statusArea, status, tone, Parts.SmallTextSize);
+
+        const float SwitchLeft = ModPage.Width - SwitchWidth;
+        AddNextLaunchSwitch(page, new Rect(SwitchLeft, top, SwitchWidth, Parts.RowHeight), row.File);
+        AddLiveSwitch(page, new Rect(SwitchLeft, top + Parts.RowHeight, SwitchWidth, Parts.RowHeight), row.LiveToggle);
+    }
+
+    private void AddNextLaunchSwitch(ModPage page, Rect area, ModFile? file)
+    {
+        if (file == null || file.State == ModFileState.Conflict)
+        {
+            return;
+        }
+
+        page.Parts.CheckBox(page.List, area, "Next launch", savedChoices.Choices.IsWantedOn(file), isOn =>
+        {
+            savedChoices.SetWanted(file, isOn);
+            _hasChanged = true;
+        });
+    }
+
+    private void AddLiveSwitch(ModPage page, Rect area, LiveToggle? liveToggle)
+    {
+        if (liveToggle == null)
+        {
+            return;
+        }
+
+        Toggle checkBox = page.Parts.CheckBox(page.List, area, "Now", liveToggle.IsOn(), isOn =>
+        {
+            // The mod can refuse, so build the list again to show what really happened.
+            liveToggle.Set(isOn);
+            _hasChanged = true;
+        });
+        checkBox.interactable = liveToggle.CanToggleNow();
+    }
+
+    private ModState StateOf(ModRow row)
+    {
+        string? renameError = null;
+        bool isPending = false;
+        if (row.File != null)
+        {
+            savedChoices.RenameErrors.TryGetValue(row.File.Name, out renameError);
+            isPending = savedChoices.Choices.Pending.ContainsKey(row.File.Name);
+        }
+
+        return new ModState(
+            row.Status,
+            CanSwitchNextLaunch: row.File != null,
+            CanSwitchLive: row.LiveToggle != null,
+            isPending,
+            row.LiveToggle?.Error,
+            renameError);
+    }
+
+    // Everything on the page that can change by itself, as one text that is easy to compare.
+    private string DescribeAll()
+    {
+        var states = new List<string>();
+        foreach (ModRow row in _rows)
+        {
+            states.Add($"{StateOf(row)} {row.LiveToggle?.IsOn()} {row.LiveToggle?.CanToggleNow()}");
+        }
+
+        return string.Join('\n', states);
+    }
+}

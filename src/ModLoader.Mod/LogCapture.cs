@@ -4,7 +4,7 @@ using ModLoader.Core;
 
 namespace ModLoader.Mod;
 
-/// <summary>Copies everything mods write to the MelonLoader log into a buffer for the panel.</summary>
+/// <summary>Copies everything mods write to the MelonLoader log into a buffer for the log view.</summary>
 internal static class LogCapture
 {
     private const int LinesToKeep = 200;

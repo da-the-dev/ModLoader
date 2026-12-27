@@ -5,7 +5,7 @@ using ModLoader.Core;
 namespace ModLoader.Mod;
 
 /// <summary>
-/// The choices from the panel, kept on disk. They are saved after every change, and carried out at the next launch
+/// The choices from the mod list, kept on disk. They are saved after every change, and carried out at the next launch
 /// before MelonLoader looks in the Mods folder.
 /// </summary>
 internal sealed class SavedChoices

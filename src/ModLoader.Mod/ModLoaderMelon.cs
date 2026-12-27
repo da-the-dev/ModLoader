@@ -1,10 +1,9 @@
 using MelonLoader;
 using MelonLoader.Utils;
 using ModLoader.Core;
-using ModLoader.Mod.Ui;
-using UnityEngine.InputSystem;
+using ModLoader.Mod.Clipboard;
 
-[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.0.0", "ModLoader contributors")]
+[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.1.0", "ModLoader contributors")]
 // The names MelonLoader prints in Latest.log: developer first, then game.
 [assembly: MelonGame("Iron Nest", "Iron Nest Heavy Turret Simulator")]
 
@@ -24,8 +23,7 @@ public sealed class ModLoaderMelon : MelonPlugin
     private SavedChoices _savedChoices = null!;
 
     // Set in OnInitializeMelon. Null if the game quits before that.
-    private MelonPreferences_Entry<Key>? _panelKey;
-    private Panel? _panel;
+    private ClipboardTabs? _tabs;
 
     /// <summary>First of all, so the log tab also shows what happens while mods load.</summary>
     public override void OnEarlyInitializeMelon()
@@ -51,61 +49,28 @@ public sealed class ModLoaderMelon : MelonPlugin
     /// <summary>Unity is ready and the other mods have loaded.</summary>
     public override void OnInitializeMelon()
     {
-        MelonPreferences_Category settings = MelonPreferences.CreateCategory("ModLoader");
-        _panelKey = settings.CreateEntry("PanelKey", Key.F8, "Key that opens the panel");
-        _panel = new Panel(_savedChoices, _logBuffer, LoggerInstance);
+        _tabs = new ClipboardTabs(_savedChoices, _logBuffer, LoggerInstance);
         MelonEvents.OnSceneWasLoaded.Subscribe(OnSceneLoaded);
 #if SELF_TEST
-        SelfTest.SelfTestRunner.Start(_panel, _savedChoices, LoggerInstance);
+        SelfTest.SelfTestRunner.Start(_tabs, _savedChoices, LoggerInstance);
 #endif
-        LoggerInstance.Msg($"{Info.Name} {Info.Version} started. Press {PanelKey()} to open the panel.");
+        LoggerInstance.Msg($"{Info.Name} {Info.Version} started. Your mods are under Settings, on the Mods tab.");
     }
 
     public override void OnUpdate()
     {
-        if (_panel == null)
-        {
-            return;
-        }
-
-        // The game uses Unity's newer Input System, so the older Input.GetKeyDown throws an exception here.
-        Keyboard keyboard = Keyboard.current;
-        bool wasKeyPressed = keyboard != null && keyboard[PanelKey()].wasPressedThisFrame;
-        if (wasKeyPressed && !_panel.IsTyping)
-        {
-            _panel.Toggle();
-        }
-
-        _panel.Update();
-    }
-
-    public override void OnGUI()
-    {
-        _panel?.Draw();
+        _tabs?.Update();
     }
 
     public override void OnApplicationQuit()
     {
-        _panel?.Close();
-
         // Quitting during the loading screen isn't a crash.
         _safeStart.LaunchFinished();
     }
 
-    // The Key enum has values that aren't real keys, and asking the keyboard for one throws an exception. Without this
-    // check, choosing one in the settings would leave no way to open the panel and choose another.
-    private Key PanelKey()
-    {
-        Key key = _panelKey?.Value ?? Key.None;
-        bool isRealKey = key != Key.None && key != Key.IMESelected && key <= Key.F24;
-        return isRealKey ? key : Key.F8;
-    }
-
     private void OnSceneLoaded(int sceneNumber, string sceneName)
     {
-        // The lock and the paused input belong to the old scene, so give them back now.
-        _panel?.Close();
-
+        _tabs?.AddMissing();
         if (sceneName == MainMenuScene)
         {
             _safeStart.LaunchFinished();

@@ -4,16 +4,8 @@ using ModLoader.Core;
 
 namespace ModLoader.Mod;
 
-internal enum ModStatus
-{
-    Running,
-    Off,
-    FailedToLoad,
-    Conflict,
-}
-
 /// <summary>One line in the mod list.</summary>
-/// <param name="File">The file to switch at the next launch. Null means the panel can't change this mod.</param>
+/// <param name="File">The file to switch at the next launch. Null means the mod list can't change this mod.</param>
 /// <param name="LiveToggle">Null if the mod can only change at the next launch.</param>
 internal sealed record ModRow(MelonMetadata Info, ModStatus Status, ModFile? File, LiveToggle? LiveToggle);
 

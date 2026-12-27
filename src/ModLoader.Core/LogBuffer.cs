@@ -27,7 +27,7 @@ public sealed class LogBuffer
         _capacity = capacity;
     }
 
-    /// <summary>Goes up on every <see cref="Add"/>, so the panel only re-reads the lines when it changed.</summary>
+    /// <summary>Goes up on every <see cref="Add"/>, so the log view only re-reads the lines when it changed.</summary>
     public long ChangeCount
     {
         get

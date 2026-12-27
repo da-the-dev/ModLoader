@@ -1,55 +1,56 @@
+using Il2Cpp;
+using Il2CppKamgam.UGUIComponentsForSettings;
+using Il2CppTMPro;
 using MelonLoader;
 using MelonLoader.Utils;
 using ModLoader.Core;
-using ModLoader.Mod.Ui;
+using ModLoader.Mod.Clipboard;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace ModLoader.Mod.SelfTest;
 
 /// <summary>
-/// Tests the panel inside the running game. Only builds made with -p:SelfTest=true contain it.
-/// UserData/ModLoader/selftest.txt names the scenario. Results go to the log as "SELFTEST PASS" or "SELFTEST FAIL",
+/// Tests the Mods tab inside the running game. Only builds made with -p:SelfTest=true contain it.
+/// UserData/ModLoader/selftest.txt names the scenario, and adding
+/// "real" after the name uses the real mouse and keyboard. Results go to the log as "SELFTEST PASS" or "SELFTEST FAIL",
 /// and then the game quits.
 /// </summary>
 internal sealed class SelfTestRunner
 {
     private const string Ballistics = "IronNestBallistics.dll";
     private const string CrashMod = "CrashTestMod.dll";
-    private const byte F8 = 0x77;
-    private const byte Enter = 0x0D;
-    private const byte Backspace = 0x08;
 
-    private readonly Panel _panel;
+    private readonly ClipboardTabs _tabs;
     private readonly SavedChoices _savedChoices;
+    private readonly Player _player;
     private readonly MelonLogger.Instance _logger;
     private readonly string _dataFolder = Path.Combine(MelonEnvironment.UserDataDirectory, "ModLoader");
-
-    // Where each button was last drawn, by label. Several buttons can share a label.
-    private readonly Dictionary<string, List<Vector2>> _buttons = [];
-    private int _buttonsFrame;
-    private Vector2 _mouseOutsideGroups;
 
     private IEnumerator<float>? _steps;
     private float _resumeTime;
 
-    private SelfTestRunner(Panel panel, SavedChoices savedChoices, MelonLogger.Instance logger)
+    private SelfTestRunner(ClipboardTabs tabs, SavedChoices savedChoices, Player player, MelonLogger.Instance logger)
     {
-        _panel = panel;
+        _tabs = tabs;
+        _player = player;
         _savedChoices = savedChoices;
         _logger = logger;
     }
 
-    public static void Start(Panel panel, SavedChoices savedChoices, MelonLogger.Instance logger)
+    public static void Start(ClipboardTabs tabs, SavedChoices savedChoices, MelonLogger.Instance logger)
     {
-        var runner = new SelfTestRunner(panel, savedChoices, logger);
-        string scenarioFile = Path.Combine(runner._dataFolder, "selftest.txt");
+        string scenarioFile = Path.Combine(MelonEnvironment.UserDataDirectory, "ModLoader", "selftest.txt");
         if (!File.Exists(scenarioFile))
         {
             return;
         }
 
-        string scenario = File.ReadAllText(scenarioFile).Trim();
+        string[] words = File.ReadAllText(scenarioFile).Trim().Split(' ');
+        string scenario = words[0];
+        var player = new Player(usesRealInput: words.Contains("real"));
+        var runner = new SelfTestRunner(tabs, savedChoices, player, logger);
         MelonEvents.OnSceneWasLoaded.Subscribe((_, sceneName) =>
         {
             if (sceneName == "Main Menu")
@@ -58,7 +59,6 @@ internal sealed class SelfTestRunner
             }
         });
         MelonEvents.OnUpdate.Subscribe(runner.Continue);
-        Controls.ButtonDrawn = runner.RememberButton;
     }
 
     private void Begin(string scenario)
@@ -66,22 +66,21 @@ internal sealed class SelfTestRunner
         _logger.Msg($"SELFTEST scenario {scenario}");
         _steps = scenario switch
         {
-            "panel" => PanelScenario(),
+            "change" => ChangeScenario(),
+            "settings" => SettingsScenario(),
             "disabled" => DisabledScenario(),
             "enabled" => EnabledScenario(),
             "recovered" => RecoveredScenario(),
-            "many" => ManyModsScenario(),
             _ => throw new InvalidOperationException($"Unknown scenario '{scenario}'."),
         };
-
-        // Give the menu time to finish its opening animation.
-        _resumeTime = Time.realtimeSinceStartup + 8;
+        _resumeTime = Time.realtimeSinceStartup + 3;
     }
 
     // Each scenario yields the number of seconds to wait before its next step. The loops of the form
-    // "foreach (float wait in Press(F8)) { yield return wait; }" are Python's "yield from press(F8)".
+    // "foreach (float wait in Click("Mods")) { yield return wait; }" are Python's "yield from click("Mods")".
     private void Continue()
     {
+        _player.KeepGameRunning();
         if (_steps == null || Time.realtimeSinceStartup < _resumeTime)
         {
             return;
@@ -107,96 +106,183 @@ internal sealed class SelfTestRunner
         Application.Quit();
     }
 
-    private IEnumerator<float> PanelScenario()
+    // On the clipboard that Esc opens.
+    private IEnumerator<float> ChangeScenario()
     {
-        ModRow ballistics = FindRow(Ballistics);
-        Check("Ballistics is listed", ballistics.Info is { Name: "IronNest Ballistics", Version: "1.1.3" }, $"{ballistics.Info}");
-        Check("Ballistics is running", ballistics.Status == ModStatus.Running, $"{ballistics.Status}");
-
-        Check("The game has focus", Application.isFocused);
-
-        int actionsBefore = CountEnabledActions();
-        bool cursorBefore = Cursor.visible;
-        foreach (float wait in Press(F8)) { yield return wait; }
-        Check("F8 opens the panel", _panel.IsOpen);
-        Check("Game input is paused", CountEnabledActions() == 0, $"{actionsBefore} before, {CountEnabledActions()} now");
-        Check("Cursor is free", Cursor.visible && Cursor.lockState == CursorLockMode.None);
+        foreach (float wait in OpenEscapeSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        Check("The Mods tab opens on the Esc clipboard", _tabs.FindVisible()?.CurrentView is ModsView);
+        Check("The game's Apply button is hidden", !FindOnPage("ContentCtn/SGButtonPrimaryUGUI (apply)").gameObject.activeSelf);
         foreach (float wait in Screenshot("mods")) { yield return wait; }
 
         LiveToggle toggle = FindRow("ToggleTestMod.dll").LiveToggle!;
-        Check("Live mod starts on", toggle.IsOn());
-        foreach (float wait in Click("Now: on")) { yield return wait; }
-        Check("Click turns the live mod off", !toggle.IsOn());
-        foreach (float wait in Click("Now: off")) { yield return wait; }
-        Check("Click turns the live mod on", toggle.IsOn());
-
-        foreach (float wait in Click("Settings")) { yield return wait; }
-        Check("Settings tab opens", _panel.CurrentTab == PanelTab.Settings);
-        foreach (float wait in Click("5")) { yield return wait; }
-        foreach (float wait in Press(Backspace)) { yield return wait; }
-        foreach (float wait in Press((byte)'7')) { yield return wait; }
-        foreach (float wait in Press(Enter)) { yield return wait; }
-        Check("Typing changes a number", $"{TestSetting("Number")}" == "7", $"{TestSetting("Number")}");
-        foreach (float wait in Click("7")) { yield return wait; }
-        foreach (float wait in Press((byte)'X')) { yield return wait; }
-        foreach (float wait in Press(Enter)) { yield return wait; }
-        Check("Bad input keeps the old value", $"{TestSetting("Number")}" == "7", $"{TestSetting("Number")}");
-        Check("Bad input is explained", _panel.SettingsRejection.Contains("7x", StringComparison.Ordinal), _panel.SettingsRejection);
-        foreach (float wait in Screenshot("settings")) { yield return wait; }
-
-        foreach (float wait in Click("7")) { yield return wait; }
-        foreach (float wait in Press((byte)'8')) { yield return wait; }
-        foreach (float wait in Click("on")) { yield return wait; }
-        Check("Clicking another setting saves the text", $"{TestSetting("Number")}" == "78", $"{TestSetting("Number")}");
-
-        MelonPreferences.GetEntry("ToggleTestMod", "Locked").BoxedValue = true;
-        foreach (float wait in Click("Mods")) { yield return wait; }
-        foreach (float wait in Click("Now: on")) { yield return wait; }
+        Check("The live mod starts on", toggle.IsOn());
+        foreach (float wait in Click("Now")) { yield return wait; }
+        Check("A click turns the live mod off", !toggle.IsOn());
+        foreach (float wait in Click("Now")) { yield return wait; }
+        Check("A click turns the live mod on", toggle.IsOn());
+        SetTestSetting("Locked", true);
+        yield return 1;
+        foreach (float wait in Click("Now")) { yield return wait; }
         Check("A locked mod can't be switched", toggle.IsOn());
-        MelonPreferences.GetEntry("ToggleTestMod", "Locked").BoxedValue = false;
+        SetTestSetting("Locked", false);
 
-        foreach (float wait in Click("Log")) { yield return wait; }
-        Check("Log tab opens", _panel.CurrentTab == PanelTab.Log);
-        foreach (float wait in Screenshot("log-bottom")) { yield return wait; }
-        WindowsInput.MoveMouse(new Vector2(Screen.width / 2f, Screen.height / 2f));
-        for (int i = 0; i < 5; i++)
-        {
-            WindowsInput.ScrollUp();
-            yield return 0.1f;
-        }
-
-        foreach (float wait in Screenshot("log-scrolled")) { yield return wait; }
-        foreach (float wait in Click(">")) { yield return wait; }
-        foreach (float wait in Screenshot("log-filtered")) { yield return wait; }
-
-        foreach (float wait in Click("Mods")) { yield return wait; }
-        foreach (float wait in Click("Next launch: on")) { yield return wait; }
+        foreach (float wait in Click("Next launch")) { yield return wait; }
         bool isPending = _savedChoices.Choices.Pending.TryGetValue(Ballistics, out bool isWantedOn) && !isWantedOn;
-        Check("Click plans to turn Ballistics off", isPending);
+        Check("A click plans to turn Ballistics off", isPending);
         foreach (float wait in Screenshot("needs-restart")) { yield return wait; }
 
-        foreach (float wait in Press(F8)) { yield return wait; }
-        Check("F8 closes the panel", !_panel.IsOpen);
-        Check("Game input is back", CountEnabledActions() == actionsBefore, $"{actionsBefore} before, {CountEnabledActions()} now");
-        Check("Cursor is as it was", Cursor.visible == cursorBefore);
+        foreach (float wait in CheckGameTabs()) { yield return wait; }
+        foreach (float wait in ClickClose()) { yield return wait; }
+        Check("Close closes the settings", GameScreen.FindOpenSettingsPage() == null);
+        GameScreen.FindEscapeMenu().ForceClose();
+        yield return 1;
     }
 
+    private IEnumerator<float> SettingsScenario()
+    {
+        foreach (float wait in OpenEscapeSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        foreach (float wait in ChangeSettings()) { yield return wait; }
+        foreach (float wait in ReadLog()) { yield return wait; }
+    }
+
+    private IEnumerable<float> ChangeSettings()
+    {
+        // The first "Settings" is the title of the page.
+        foreach (float wait in Click("Settings", index: 1)) { yield return wait; }
+        Check("The settings open", _tabs.FindVisible()?.CurrentView is SettingsView);
+
+        foreach (float wait in TypeAndEnter("Number", "7")) { yield return wait; }
+        CheckSetting("Typing changes a number", "Number", "57");
+        foreach (float wait in TypeAndEnter("Number", "x")) { yield return wait; }
+        CheckSetting("Bad input keeps the old value", "Number", "57");
+        Check("Bad input is explained", GameScreen.FindTexts("'57x' is not valid. Number is still 57.").Count == 1);
+        foreach (float wait in Screenshot("settings")) { yield return wait; }
+
+        foreach (float wait in Type("Number", "8")) { yield return wait; }
+        foreach (float wait in Click("Switch")) { yield return wait; }
+        CheckSetting("Clicking something else saves the text", "Number", "578");
+        CheckSetting("That click also counts", "Switch", "False");
+
+        // E and W do things in the game.
+        foreach (float wait in Type("Words", "ew")) { yield return wait; }
+        if (_player.UsesRealInput)
+        {
+            // So do Tab and Caps Lock, which can't be typed.
+            const byte Tab = 0x09;
+            const byte CapsLock = 0x14;
+            foreach (float wait in Player.Press(Tab)) { yield return wait; }
+            foreach (float wait in Player.Press(CapsLock)) { yield return wait; }
+            foreach (float wait in Player.Press(CapsLock)) { yield return wait; }
+        }
+
+        Check("Typing leaves the clipboard open", _tabs.FindVisible()?.CurrentView is SettingsView);
+        foreach (float wait in _player.PressEnter(FindTextBox("Words"))) { yield return wait; }
+        Check("Letters are saved", $"{TestSetting("Words")}".StartsWith("helloew", StringComparison.Ordinal), $"{TestSetting("Words")}");
+
+        Transform picker = GameScreen.FindTexts("Season")[0].parent;
+        foreach (float wait in _player.Click(GameScreen.PositionOf(picker.Find("NextOnPointerClick")))) { yield return wait; }
+        CheckSetting("An arrow picks the next choice", "Season", "Summer");
+        foreach (float wait in _player.Click(GameScreen.PositionOf(picker.Find("NextOnPointerClick")))) { yield return wait; }
+        CheckSetting("The choices start again after the last", "Season", "Winter");
+    }
+
+    private IEnumerable<float> ReadLog()
+    {
+        foreach (float wait in Click("Log")) { yield return wait; }
+        Check("The log opens", _tabs.FindVisible()?.CurrentView is LogView);
+        foreach (float wait in Screenshot("log")) { yield return wait; }
+
+        ScrollRect scroll = FindOnPage($"ContentCtn/{ClipboardTab.PageName}").GetComponentInChildren<ScrollRect>();
+        float before = scroll.content.anchoredPosition.y;
+        for (int i = 0; i < 5; i++)
+        {
+            foreach (float wait in _player.ScrollUp(GameScreen.PositionOf(scroll.viewport))) { yield return wait; }
+        }
+
+        float after = scroll.content.anchoredPosition.y;
+        Check("The mouse wheel scrolls the log", after < before, $"{before} to {after}");
+
+        Transform lines = scroll.content.Find("List");
+        int linesBefore = lines.childCount;
+        Transform picker = GameScreen.FindTexts("Show lines from")[0].parent;
+        foreach (float wait in _player.Click(GameScreen.PositionOf(picker.Find("NextOnPointerClick")))) { yield return wait; }
+        foreach (float wait in Screenshot("log-filtered")) { yield return wait; }
+        int linesAfter = lines.childCount;
+        Check("The log shows one source", linesAfter < linesBefore, $"{linesBefore} to {linesAfter} lines");
+    }
+
+    private IEnumerable<float> CheckGameTabs()
+    {
+        foreach (TabButtonUGUI tab in FindOnPage("TabsCtn").GetComponentsInChildren<TabButtonUGUI>())
+        {
+            bool isOurs = tab.Content.name == ClipboardTab.PageName;
+            if (isOurs)
+            {
+                continue;
+            }
+
+            foreach (float wait in _player.Click(GameScreen.PositionOf(tab.transform))) { yield return wait; }
+            Check($"The game's own tab '{tab.Text}' works", tab.Content.activeInHierarchy && _tabs.FindVisible() == null);
+        }
+
+        Check("The game's Apply button is back", FindOnPage("ContentCtn/SGButtonPrimaryUGUI (apply)").gameObject.activeSelf);
+    }
+
+    // On the clipboard in the main menu.
     private IEnumerator<float> DisabledScenario()
     {
         Check("Ballistics is off", FindRow(Ballistics).Status == ModStatus.Off, $"{FindRow(Ballistics).Status}");
         Check("Ballistics did not load", MelonBase.FindMelon("IronNest Ballistics", FindRow(Ballistics).Info.Author) == null);
-        Check("The changed setting was kept", $"{TestSetting("Number")}" == "78", $"{TestSetting("Number")}");
-        foreach (float wait in Press(F8)) { yield return wait; }
-        foreach (float wait in Click("Next launch: off")) { yield return wait; }
-        Check("Click plans to turn Ballistics on", _savedChoices.Choices.IsWantedOn(FindRow(Ballistics).File!));
+        CheckSetting("The changed setting was kept", "Number", "578");
+
+        int actionsBefore = CountEnabledActions();
+        foreach (float wait in OpenMenuSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        Check("The Mods tab opens in the main menu", _tabs.FindVisible()?.CurrentView is ModsView);
+        foreach (float wait in Screenshot("menu")) { yield return wait; }
+        foreach (float wait in Click("Next launch")) { yield return wait; }
+        Check("A click plans to turn Ballistics on", _savedChoices.Choices.IsWantedOn(FindRow(Ballistics).File!));
+
+        foreach (float wait in Click("Settings", index: 1)) { yield return wait; }
+        if (_player.UsesRealInput)
+        {
+            foreach (float wait in Type("Number", "9")) { yield return wait; }
+            foreach (float wait in Player.Press(Player.Escape)) { yield return wait; }
+            CheckSetting("Esc forgets the typed text", "Number", "578");
+            foreach (float wait in Screenshot("after-esc")) { yield return wait; }
+        }
+
+        if (GameScreen.FindOpenSettingsPage() != null)
+        {
+            foreach (float wait in CheckGameTabs()) { yield return wait; }
+            foreach (float wait in ClickClose()) { yield return wait; }
+        }
+
+        yield return 1.5f;
+        Check("The settings are closed", GameScreen.FindOpenSettingsPage() == null);
+        Check("Game input is as it was", CountEnabledActions() == actionsBefore, $"{actionsBefore} before, {CountEnabledActions()} now");
     }
 
+    // Needs so many files in the Mods folder that the list scrolls.
     private IEnumerator<float> EnabledScenario()
     {
+        int modCount = _savedChoices.ReadCatalog().FindAll(row => row.File?.State == ModFileState.Enabled).Count;
         Check("Ballistics is running again", FindRow(Ballistics).Status == ModStatus.Running, $"{FindRow(Ballistics).Status}");
-        foreach (float wait in Press(F8)) { yield return wait; }
+        foreach (float wait in OpenEscapeSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
+        foreach (float wait in Screenshot("many")) { yield return wait; }
+
+        Vector2 lastSwitch = GameScreen.PositionOf(GameScreen.FindTexts("Next launch")[^1]);
+        foreach (float wait in _player.Click(lastSwitch)) { yield return wait; }
+        Check("A switch below the list ignores clicks", _savedChoices.Choices.Pending.Count == 0, $"{lastSwitch}, {Screen.height} high");
+
+        // That click can land beside the clipboard, which may close it.
+        Check("The settings are still open", _tabs.FindVisible() != null);
         foreach (float wait in Click("Disable all")) { yield return wait; }
-        Check("Disable all plans every mod off", _savedChoices.Choices.Pending.Count == 2, $"{_savedChoices.Choices.Pending.Count}");
+        int pending = _savedChoices.Choices.Pending.Count;
+        Check("Disable all plans every mod off", pending == modCount, $"{pending} of {modCount}");
         foreach (float wait in Click("Restore previous")) { yield return wait; }
         Check("Restore previous undoes it", _savedChoices.Choices.Pending.Count == 0);
     }
@@ -205,94 +291,128 @@ internal sealed class SelfTestRunner
     {
         Check("The crashing mod is off", FindRow(CrashMod).Status == ModStatus.Off, $"{FindRow(CrashMod).Status}");
         Check("The other mods are off too", FindRow(Ballistics).Status == ModStatus.Off);
-        foreach (float wait in Press(F8)) { yield return wait; }
+        foreach (float wait in OpenEscapeSettings()) { yield return wait; }
+        foreach (float wait in Click("Mods")) { yield return wait; }
         foreach (float wait in Click("Restore previous")) { yield return wait; }
         Check("Restore previous brings Ballistics back", _savedChoices.Choices.IsWantedOn(FindRow(Ballistics).File!));
 
         // Sorted by file name, so the crashing mod comes first.
-        foreach (float wait in Click("Next launch: on")) { yield return wait; }
+        foreach (float wait in Click("Next launch")) { yield return wait; }
         Check("The crashing mod can stay off", !_savedChoices.Choices.IsWantedOn(FindRow(CrashMod).File!));
         foreach (float wait in Screenshot("recovered")) { yield return wait; }
     }
 
-    // Needs so many files in the Mods folder that the list scrolls.
-    private IEnumerator<float> ManyModsScenario()
+    private IEnumerable<float> OpenEscapeSettings()
     {
-        foreach (float wait in Press(F8)) { yield return wait; }
-        foreach (float wait in Screenshot("many")) { yield return wait; }
+        foreach (float wait in SkipIntro()) { yield return wait; }
 
-        // Below the panel but still on the screen, so that the click can reach it.
-        Vector2 hiddenSwitch = _buttons["Next launch: on"].Find(place => place.y > Screen.height * 0.85f);
-        Check("A switch is hidden below the panel", hiddenSwitch.y > 0 && hiddenSwitch.y < Screen.height, $"{hiddenSwitch.y}");
-
-        int pendingBefore = _savedChoices.Choices.Pending.Count;
-        foreach (float wait in ClickAt(hiddenSwitch)) { yield return wait; }
-        Check("A hidden switch ignores clicks", _savedChoices.Choices.Pending.Count == pendingBefore);
-        foreach (float wait in Press(F8)) { yield return wait; }
+        // The main menu blocks the Esc key, so open that clipboard from code.
+        EscapeMenuToggleUnityEvent escapeMenu = GameScreen.FindEscapeMenu();
+        escapeMenu.ForceOpen();
+        yield return 1.5f;
+        Transform button = escapeMenu.transform.Find("Clipboard Main Menu/Canvas/ESC Menu Buttons/OpenSettingsBtn");
+        foreach (float wait in _player.Click(GameScreen.PositionOf(button))) { yield return wait; }
+        Check("The settings open from the Esc menu", GameScreen.FindOpenSettingsPage() != null);
     }
 
-    private static IEnumerable<float> Press(byte key)
+    private IEnumerable<float> OpenMenuSettings()
     {
-        WindowsInput.Key(key, isDown: true);
-        yield return 0.15f;
-        WindowsInput.Key(key, isDown: false);
-        yield return 0.3f;
-    }
-
-    private IEnumerable<float> Click(string label)
-    {
-        if (!_buttons.TryGetValue(label, out List<Vector2>? places))
+        foreach (float wait in SkipIntro()) { yield return wait; }
+        Transform page = ClipboardFinder.FindSettingsPages().Find(found => found.root.name == "Barbet")!;
+        Transform button = page.parent.parent.Find("Main Menu Cover/Settings Button");
+        if (_player.UsesRealInput)
         {
-            Check($"Button '{label}' is on the screen", false, string.Join(", ", _buttons.Keys));
+            foreach (float wait in _player.Click(GameScreen.PositionOf(button))) { yield return wait; }
+        }
+        else
+        {
+            // That button is an object on the desk, not part of the UI, so only the real mouse can click it.
+            page.GetComponentInParent<PickUpZoomTarget>().PickUp();
+            page.gameObject.SetActive(true);
+        }
+
+        yield return 1.5f;
+        Check("The settings open in the main menu", GameScreen.FindOpenSettingsPage() != null);
+    }
+
+    private IEnumerable<float> SkipIntro()
+    {
+        // First comes a page of legal text, then the intro, which only a
+        // real Esc skips. Then the camera flies to the desk.
+        bool hasSeenIntro = false;
+        bool isReady = false;
+        Vector3 lastPosition = Vector3.zero;
+        for (int attempt = 0; attempt < 100 && !isReady; attempt++)
+        {
+            bool isIntroPlaying = GameScreen.IsIntroPlaying();
+            hasSeenIntro |= isIntroPlaying;
+            if (!_player.UsesRealInput)
+            {
+                // Nobody is watching, so play it faster.
+                Time.timeScale = 5;
+            }
+            else if (isIntroPlaying)
+            {
+                foreach (float wait in Player.Press(Player.Escape)) { yield return wait; }
+            }
+
+            Vector3 position = Camera.main.transform.position;
+            bool isCameraStill = Vector3.Distance(position, lastPosition) < 0.002f;
+            isReady = hasSeenIntro && !isIntroPlaying && isCameraStill;
+            lastPosition = position;
+            yield return 0.5f;
+        }
+
+        Time.timeScale = 1;
+        Check("The main menu is ready", isReady);
+        foreach (float wait in Screenshot("start")) { yield return wait; }
+    }
+
+    private IEnumerable<float> Click(string text, int index = 0)
+    {
+        List<Transform> places = GameScreen.FindTexts(text);
+        if (places.Count <= index)
+        {
+            Check($"'{text}' is on the screen", false);
             yield break;
         }
 
-        foreach (float wait in ClickAt(places[0])) { yield return wait; }
+        foreach (float wait in _player.Click(GameScreen.PositionOf(places[index]))) { yield return wait; }
     }
 
-    private static IEnumerable<float> ClickAt(Vector2 place)
+    private IEnumerable<float> ClickClose()
     {
-        WindowsInput.MoveMouse(place);
-        yield return 0.2f;
-        WindowsInput.MouseButton(isDown: true);
-        yield return 0.15f;
-        WindowsInput.MouseButton(isDown: false);
-        yield return 0.3f;
+        return _player.Click(GameScreen.PositionOf(FindOnPage("ContentCtn/ButtonSecondaryUGUI (close)")));
+    }
+
+    private IEnumerable<float> Type(string settingName, string text)
+    {
+        TMP_InputField box = FindTextBox(settingName);
+        foreach (float wait in _player.Click(GameScreen.PositionOf(box.transform))) { yield return wait; }
+        Check($"A click selects the '{settingName}' box", box.isFocused);
+        string before = box.text;
+        foreach (float wait in _player.Type(box, text)) { yield return wait; }
+        Check($"Typing reaches the '{settingName}' box", box.text == before + text, box.text);
+    }
+
+    private IEnumerable<float> TypeAndEnter(string settingName, string text)
+    {
+        foreach (float wait in Type(settingName, text)) { yield return wait; }
+        foreach (float wait in _player.PressEnter(FindTextBox(settingName))) { yield return wait; }
+    }
+
+    private static TMP_InputField FindTextBox(string settingName)
+    {
+        return GameScreen.FindTexts(settingName)[0].parent.GetComponentInChildren<TMP_InputField>();
     }
 
     private IEnumerable<float> Screenshot(string name)
     {
         ScreenCapture.CaptureScreenshot(Path.Combine(_dataFolder, $"selftest-{name}.png"));
-        yield return 1;
+        yield return 0.6f;
     }
 
-    private void RememberButton(string label, Rect area)
-    {
-        if (Event.current.type != EventType.Repaint)
-        {
-            return;
-        }
-
-        if (_buttonsFrame != Time.frameCount)
-        {
-            _buttonsFrame = Time.frameCount;
-            _buttons.Clear();
-
-            // The first button of a frame is a tab, which is outside every group.
-            _mouseOutsideGroups = Event.current.mousePosition;
-        }
-
-        if (!_buttons.TryGetValue(label, out List<Vector2>? places))
-        {
-            places = [];
-            _buttons[label] = places;
-        }
-
-        // Positions inside a group are relative to it, and so is the mouse position. The difference tells how far the
-        // group is from the corner of the screen. GUIToScreenPoint should do this but ignores the panel's scale.
-        Vector2 groupOffset = _mouseOutsideGroups - Event.current.mousePosition;
-        places.Add((area.center + groupOffset) * GUI.matrix.m00);
-    }
+    private static Transform FindOnPage(string path) => Parts.Find(GameScreen.FindOpenSettingsPage()!, path);
 
     private ModRow FindRow(string fileName)
     {
@@ -305,13 +425,32 @@ internal sealed class SelfTestRunner
         return MelonPreferences.GetEntry("ToggleTestMod", name)?.BoxedValue;
     }
 
+    private static void SetTestSetting(string name, object value)
+    {
+        MelonPreferences.GetEntry("ToggleTestMod", name).BoxedValue = value;
+    }
+
     private static int CountEnabledActions()
     {
         return InputSystem.ListEnabledActions().Count;
     }
 
+    private void CheckSetting(string name, string setting, string expected)
+    {
+        string value = $"{TestSetting(setting)}";
+        Check(name, value == expected, value);
+    }
+
     private void Check(string name, bool isOk, string details = "")
     {
-        _logger.Msg($"SELFTEST {(isOk ? "PASS" : "FAIL")} {name}{(details.Length > 0 ? $" ({details})" : "")}");
+
+        // Real input goes to whatever window is in front, so these results mean nothing if that isn't the game.
+        string result = isOk ? "PASS" : "FAIL";
+        if (_player.UsesRealInput && !Application.isFocused)
+        {
+            result = "INTERRUPTED";
+        }
+
+        _logger.Msg($"SELFTEST {result} {name}{(details.Length > 0 ? $" ({details})" : "")}");
     }
 }

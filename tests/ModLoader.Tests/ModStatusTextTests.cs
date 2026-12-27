@@ -1,0 +1,56 @@
+using ModLoader.Core;
+
+namespace ModLoader.Tests;
+
+public class ModStatusTextTests
+{
+    private static readonly ModState Running = new(
+        ModStatus.Running,
+        CanSwitchNextLaunch: true,
+        CanSwitchLive: false,
+        IsPending: false,
+        LiveError: null,
+        RenameError: null);
+
+    [Theory]
+    [InlineData(ModStatus.Running, "Running", Tone.Good)]
+    [InlineData(ModStatus.Off, "Off", Tone.Faint)]
+    [InlineData(ModStatus.FailedToLoad, "Failed to load. See the log.", Tone.Error)]
+    [InlineData(ModStatus.Conflict, "Both .dll and .dll.disabled exist. Remove one.", Tone.Error)]
+    public void Each_status_has_its_own_text(ModStatus status, string text, Tone tone)
+    {
+        Assert.Equal((text, tone), ModStatusText.Describe(Running with { Status = status }));
+    }
+
+    [Fact]
+    public void A_running_mod_says_how_it_can_be_switched()
+    {
+        Assert.Equal("Running, can be switched live", TextOf(Running with { CanSwitchLive = true }));
+        Assert.Equal("Running. Can't be turned off here.", TextOf(Running with { CanSwitchNextLaunch = false }));
+    }
+
+    [Fact]
+    public void A_pending_change_hides_the_running_state()
+    {
+        Assert.Equal(("Needs restart", Tone.Warning), ModStatusText.Describe(Running with { IsPending = true }));
+    }
+
+    [Fact]
+    public void Problems_a_restart_cannot_fix_come_before_a_pending_change()
+    {
+        ModState pending = Running with { IsPending = true };
+
+        Assert.StartsWith("Both", TextOf(pending with { Status = ModStatus.Conflict }));
+        Assert.Equal("Could not rename the file: locked", TextOf(pending with { RenameError = "locked" }));
+    }
+
+    [Fact]
+    public void An_error_from_the_mod_itself_comes_first()
+    {
+        ModState mod = Running with { LiveError = "boom", RenameError = "locked", Status = ModStatus.Conflict };
+
+        Assert.Equal("The mod reported an error: boom", TextOf(mod));
+    }
+
+    private static string TextOf(ModState mod) => ModStatusText.Describe(mod).Text;
+}
