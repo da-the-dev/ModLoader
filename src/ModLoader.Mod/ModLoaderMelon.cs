@@ -50,6 +50,7 @@ public sealed class ModLoaderMelon : MelonPlugin
     public override void OnInitializeMelon()
     {
         _tabs = new ClipboardTabs(_savedChoices, _logBuffer, LoggerInstance);
+        TextBoxKeys.Prepare(HarmonyInstance);
         MelonEvents.OnSceneWasLoaded.Subscribe(OnSceneLoaded);
 #if SELF_TEST
         SelfTest.SelfTestRunner.Start(_tabs, _savedChoices, LoggerInstance);
@@ -60,6 +61,11 @@ public sealed class ModLoaderMelon : MelonPlugin
     public override void OnUpdate()
     {
         _tabs?.Update();
+    }
+
+    public override void OnGUI()
+    {
+        TextBoxKeys.HandleEvent();
     }
 
     public override void OnApplicationQuit()

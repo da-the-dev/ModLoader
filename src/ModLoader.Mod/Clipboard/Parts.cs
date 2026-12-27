@@ -18,6 +18,7 @@ internal sealed class Parts
     public const float RowHeight = 40;
     public const float TextSize = 24;
     public const float SmallTextSize = 20;
+    private const string NamePrefix = "ModLoader ";
 
     // An inactive object that holds one cleaned copy of each part. Unity doesn't run the scripts of inactive objects,
     // so the game's own code on the copies is removed before it can do anything.
@@ -148,6 +149,13 @@ internal sealed class Parts
         return box;
     }
 
+    public static bool IsOurTextBox(TMP_InputField box)
+    {
+        // The box is inside the row that also has the label, and the row carries our name.
+        Transform row = box.transform.parent;
+        return row != null && row.name.StartsWith(NamePrefix, StringComparison.Ordinal);
+    }
+
     /// <summary>Puts an object at a place in its parent, measured from the parent's top left corner.</summary>
     public static void Place(Transform item, Rect area)
     {
@@ -185,7 +193,7 @@ internal sealed class Parts
     private GameObject CopyTemplate(Transform source)
     {
         GameObject copy = UnityEngine.Object.Instantiate(source.gameObject, _templates.transform, worldPositionStays: false);
-        copy.name = $"ModLoader {source.name}";
+        copy.name = NamePrefix + source.name;
 
         // These connect the part to one of the game's own settings, or to the leaderboard name. The resolvers come
         // first because Unity won't remove a component that another one still needs.

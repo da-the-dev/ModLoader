@@ -33,6 +33,7 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(InteropDir)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(InteropDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(InteropDir)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(InteropDir)/UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(InteropDir)/UnityEngine.UI.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(InteropDir)/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(InteropDir)/Unity.TextMeshPro.dll" Private="false" />
@@ -45,11 +46,6 @@
     <Error Condition="'$(GameDir)' == ''" Text="GameDir is not set. Copy Local.props.example to Local.props and put the game folder in it." />
     <Error Condition="!Exists('$(InteropDir)/Assembly-CSharp.dll')" Text="No IL2CPP assemblies in '$(InteropDir)'. Check GameDir in Local.props, then install MelonLoader and start the game once to generate them." />
   </Target>
-
-  <!-- The self-test types into text boxes with Unity's Event class. -->
-  <ItemGroup Condition="'$(SelfTest)' == 'true' and '$(GameDir)' != ''">
-    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(InteropDir)/UnityEngine.IMGUIModule.dll" Private="false" />
-  </ItemGroup>
 
   <!-- Run with: dotnet build src/ModLoader.Mod -t:Deploy. A normal build leaves the game folder alone. -->
   <Target Name="Deploy" DependsOnTargets="Build">
