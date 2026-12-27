@@ -96,18 +96,18 @@ internal sealed class ScoreBlock
     private static string? CurrentRun()
     {
         LeaderboardManager manager = LeaderboardManager.Instance;
-        if (manager == null || manager.CurrentRun == null || !manager.CurrentRun.SessionId.HasValue)
+        if (manager == null || manager.CurrentRun == null)
         {
             return null;
         }
 
-        return manager.CurrentRun.SessionId.Value.ToString();
+        return RunId.Read(manager.CurrentRun);
     }
 
-    // Last, so that a mod with its own block goes first. Then __runOriginal says that the score is stopped already.
+    // Late, so that a mod with its own block goes first. Then __runOriginal says that the score is stopped already.
     private static void Patch(HarmonyLib.Harmony harmony, Type type, string method, string prefix)
     {
-        var patch = new HarmonyMethod(typeof(ScoreBlock), prefix) { priority = Priority.Last };
+        var patch = new HarmonyMethod(typeof(ScoreBlock), prefix) { priority = Priority.VeryLow };
         harmony.Patch(AccessTools.Method(type, method), prefix: patch);
     }
 

@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using HarmonyLib;
 using Il2Cpp;
+using Il2CppInterop.Runtime;
 
 namespace ModLoader.Mod.SelfTest;
 
@@ -22,10 +24,11 @@ internal static class ScoreChecks
         LeaderboardRunData before = manager.CurrentRun;
         try
         {
-            manager.CurrentRun = new LeaderboardRunData
-            {
-                SessionId = new Il2CppSystem.Nullable<Il2CppSystem.Guid>(Il2CppSystem.Guid.NewGuid()),
-            };
+            manager.CurrentRun = new LeaderboardRunData();
+            check("A run without an ID is recognized", RunId.Read(manager.CurrentRun) == null, "");
+            var newRun = Guid.NewGuid();
+            WriteRunId(manager.CurrentRun, newRun);
+            check("The game's run ID is read correctly", RunId.Read(manager.CurrentRun) == newRun.ToString(), "");
             if (ScoreBlock.AreModsRunning)
             {
                 CheckWithMods(scoreBlock, manager, check);
@@ -53,7 +56,7 @@ internal static class ScoreChecks
         check("The run is remembered", scoreBlock.IsRunModded, "");
 
         // The launch without mods looks for this run.
-        File.WriteAllText(RunFile, manager.CurrentRun.SessionId.Value.ToString());
+        File.WriteAllText(RunFile, RunId.Read(manager.CurrentRun));
     }
 
     private static void CheckWithoutMods(ScoreBlock scoreBlock, LeaderboardManager manager, Action<string, bool, string> check)
@@ -64,8 +67,7 @@ internal static class ScoreChecks
         SubmitToSteam();
         check("Without mods, the Steam score would be sent", _timesSent == 2, $"{_timesSent}");
 
-        var oldRun = Il2CppSystem.Guid.Parse(File.ReadAllText(RunFile));
-        manager.CurrentRun.SessionId = new Il2CppSystem.Nullable<Il2CppSystem.Guid>(oldRun);
+        WriteRunId(manager.CurrentRun, Guid.Parse(File.ReadAllText(RunFile)));
         check("The run from the launch with mods is still marked", scoreBlock.IsRunModded, "");
         FinishRun(manager);
         check("Its score is not sent", _timesSent == 2, $"{_timesSent}");
@@ -80,6 +82,21 @@ internal static class ScoreChecks
         manager.Leaderboard_CompleteRun(onCompleted);
     }
 
+    private static void WriteRunId(LeaderboardRunData run, Guid id)
+    {
+        IntPtr address = RunId.AddressOf(run);
+        Marshal.WriteByte(address + OffsetInNullable("hasValue"), 1);
+        Marshal.StructureToPtr(id, address + OffsetInNullable("value"), fDeleteOld: false);
+    }
+
+    private static int OffsetInNullable(string field)
+    {
+        // The game counts from the start of an object, which has two pointers in front of its fields.
+        int header = 2 * IntPtr.Size;
+        IntPtr nullableGuid = Il2CppClassPointerStore<Il2CppSystem.Nullable<Il2CppSystem.Guid>>.NativeClassPtr;
+        return (int)IL2CPP.il2cpp_field_get_offset(IL2CPP.GetIl2CppField(nullableGuid, field)) - header;
+    }
+
     // Not through the component the game uses, because the main menu may not have one.
     private static void SubmitToSteam()
     {
@@ -91,7 +108,7 @@ internal static class ScoreChecks
 
     private static void AddGuard(HarmonyLib.Harmony harmony, Type type, string method)
     {
-        var guard = new HarmonyMethod(typeof(ScoreChecks), nameof(StopAndCount)) { priority = Priority.Last - 1 };
+        var guard = new HarmonyMethod(typeof(ScoreChecks), nameof(StopAndCount)) { priority = Priority.Last };
         harmony.Patch(AccessTools.Method(type, method), prefix: guard);
     }
 

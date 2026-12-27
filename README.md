@@ -15,6 +15,11 @@ During a mission, press Esc and choose the settings there.
 | Settings | Changes the settings that mods keep in MelonLoader's preferences. They are saved as soon as you change them. In a text box, press Enter or click somewhere else to save. Esc drops the change and closes the clipboard |
 | Log | Shows the last 200 log lines, for all mods or one |
 
+While any mod is running, ModLoader keeps your scores off the leaderboards, both the game's own and Steam's. A run you
+started with mods stays off them, even if you turn the mods off and continue it later. A mod that you switched off with
+"Now" still counts as running. To get scores again, turn your mods off for the next launch and start a new run. ModLoader
+itself doesn't count. Achievements and campaign progress work as usual.
+
 If the Mods tab is missing after a game update, rename a mod in the `Mods` folder from `X.dll` to `X.dll.disabled` to turn
 it off.
 
@@ -120,6 +125,7 @@ Run the scenarios in this order, because each one checks what the launch before 
 | `change` | The mod list, live switching and the game's own tabs, on the Esc clipboard. Plans to turn IronNestBallistics off |
 | `disabled` | IronNestBallistics is off and the setting was kept, on the main menu's clipboard. Plans to turn it on again |
 | `enabled` | IronNestBallistics is back. Tries "Disable all" and "Restore previous". Copy ten more mod files to `Mods` first, so the list scrolls |
+| `scores` | Which scores would be sent. A guard stops them all, so nothing reaches a leaderboard. Run it with a mod, then with an empty `Mods` folder |
 | `recovered` | Copy `CrashTestMod.dll` to `Mods` first and start the game twice. The first launch crashes, and the second starts with mods off |
 
 `settings real` uses the real mouse and keyboard instead, and so does any other scenario with `real` after its name. Keep the
@@ -139,6 +145,7 @@ while the game runs:
 | `GUI.Button` | Never reports a click when there are several buttons | The same |
 | `UnityEvent<bool>` with a C# listener | The listener always gets `true` | Ask the check box for its state, see `Parts.CheckBox` |
 | Typing in the game's text boxes (`TMP_InputField`) | They ignore every key while MelonLoader runs, the game's own boxes too | Pass the keys on from `OnGUI`, see `TextBoxKeys` |
+| A game field of type `Nullable<Guid>` | Throws when it is empty, and otherwise returns a wrong value. Other `Nullable` fields may do the same | Read it as `RunId` does |
 | `UnityEngine.Input` | Exception, because the game uses the newer Input System | `Keyboard.current` |
 | `MessageBoxTimeout` under Wine | Ignores the time limit | Our own timer in `SafeStart` |
 

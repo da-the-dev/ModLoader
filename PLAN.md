@@ -120,48 +120,34 @@ startup can be disabled without leaving the game.
 
 - Opening the Mods tab during a mission. The automatic tests stay in the main menu, because missions write campaign
   progress.
+- Blocking a score at the end of a real run. The test ends a made-up run from the main menu.
 - Whether the "start with all mods off?" box is visible in front of the game window. Its timeout is tested.
 
 ## Proposal: things several mods need
 
-Not approved yet. Ballistics suggested these on 2026-12-27. Ballistics has to work without ModLoader, so anything here
+The scores are done. The rest is not approved yet. Ballistics suggested these on 2026-12-27. Ballistics has to work without ModLoader, so anything here
 stays optional and is found by name. That also means Ballistics keeps its own version of whatever it can't do without.
 
 | Idea | Suggestion |
 |---|---|
-| Keep modded scores off the leaderboards | Build it in ModLoader before Commander can be played |
+| Keep modded scores off the leaderboards | Done in 1.3.0 |
 | Tell mods when the mission changes | A snippet in `agent-tooling`, because the game has an event for it |
 | Add lines to High Command's orders | Wait until Commander prints something, then decide |
 
 ### Scores
 
-**Why in ModLoader:** Commander plans to block scores too, and so should any later mod that changes gameplay. One mod
-that forgets is enough to put a false score on a public board.
+While any mod is loaded, no score is sent. The owner chose this for now, instead of asking each mod whether it changes
+gameplay.
 
-**For mod authors:** one optional property on the main class. ModLoader asks for it about once a second.
-
-    bool ChangesGameplay { get; }   // true while the mod affects the player's results
-
-**What ModLoader does**
-
-1. While a run is going, it remembers every mod that said true, in a file. A run that is resumed another day, or after
-   the mod was turned off, stays blocked.
-2. A new run (`Leaderboard_StartRun`) clears that list.
-3. When the run ends, it stops `Leaderboard_CompleteRun` and `SteamLeaderboardScoreController.SubmitScoreInternal`.
-4. The Mods tab says "Scores are off for this run, because of Ballistics."
-
-**What can go wrong**
-
-| Problem | Answer |
-|---|---|
-| Ballistics and ModLoader both block the same score. The game waits for a "done" call, and would get it twice | ModLoader's patch runs last and does nothing if another mod has already stopped the call |
-| A game update breaks the patches | Say so on the Mods tab and in the log. Ballistics' own block still works |
-| A mod changes gameplay but doesn't say so, like IronNestBallistics | See the question below |
-| A test sends a real score | Test on a copy, with the game's sending code patched out one step after ours |
-
-**Question for the owner:** what about mods that don't have the property? Allowing their scores is simple but lets some
-modded scores through. Blocking them is safe but also punishes mods that only change looks. Suggestion: allow them, but
-let the player mark a mod as "changes gameplay" on the Mods tab.
+- The game sends scores in two places: `Leaderboard_CompleteRun` for its own board, and
+  `SteamLeaderboardScoreController.SubmitScoreInternal` for Steam's. ModLoader stops both.
+- ModLoader remembers modded runs by the ID the game gives them, in `UserData/ModLoader/modded-runs.json`. The ID is in the
+  save too, so a resumed run is recognized. A run without an ID, for example one started offline, is only blocked while
+  mods are loaded.
+- ModLoader's patches run after those of mods with a block of their own, like Ballistics, and do nothing if the score is
+  stopped already. Otherwise the game would be told twice that the run is finished.
+- Scores that were waiting to be sent from before are still sent. So is campaign progress, because we found no leaderboard for it.
+- If the patches fail after a game update, the Mods tab says so.
 
 ### Mission changes
 
@@ -176,12 +162,6 @@ Ballistics adds its lines to the first orders of a mission. Two mods doing that 
 lines the other has added. The likely problem is a mod that sends its own message first: Ballistics would take that for the
 orders and add the wind to it. Commander is the first mod that could do this, and it has no code for it yet. When it does,
 agree on how a mod marks its own messages, and share the code as a snippet.
-
-### Order of work
-
-1. Check `MissionChanged` in the game and write the snippet.
-2. Build the score block, with Ballistics adding `ChangesGameplay`.
-3. Commander uses both from the start.
 
 ## Name
 
