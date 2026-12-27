@@ -7,7 +7,13 @@ namespace ModLoader.Mod;
 /// <summary>One line in the mod list.</summary>
 /// <param name="File">The file to switch at the next launch. Null means the mod list can't change this mod.</param>
 /// <param name="LiveToggle">Null if the mod can only change at the next launch.</param>
-internal sealed record ModRow(MelonMetadata Info, ModStatus Status, ModFile? File, LiveToggle? LiveToggle);
+/// <param name="Melon">The loaded mod, or null if it isn't running.</param>
+internal sealed record ModRow(
+    MelonMetadata Info,
+    ModStatus Status,
+    ModFile? File,
+    LiveToggle? LiveToggle,
+    MelonBase? Melon);
 
 /// <summary>Combines the files in the Mods folder with what MelonLoader actually loaded.</summary>
 internal static class ModCatalog
@@ -33,7 +39,7 @@ internal static class ModCatalog
     {
         MelonBase? melon = FindRunning(PathOnDisk(file));
         LiveToggle? liveToggle = melon == null ? null : LiveToggle.Find(melon);
-        return new ModRow(info, StatusOf(file, melon), file, liveToggle);
+        return new ModRow(info, StatusOf(file, melon), file, liveToggle, melon);
     }
 
     private static ModStatus StatusOf(ModFile file, MelonBase? melon)
@@ -62,7 +68,7 @@ internal static class ModCatalog
             if (!isInModsFolder)
             {
                 var info = new MelonMetadata(melon.Info.Name, melon.Info.Version, melon.Info.Author);
-                rows.Add(new ModRow(info, ModStatus.Running, File: null, LiveToggle.Find(melon)));
+                rows.Add(new ModRow(info, ModStatus.Running, File: null, LiveToggle.Find(melon), melon));
             }
         }
     }

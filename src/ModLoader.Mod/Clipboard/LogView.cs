@@ -1,4 +1,3 @@
-using Il2CppTMPro;
 using ModLoader.Core;
 using UnityEngine;
 
@@ -53,7 +52,7 @@ internal sealed class LogView(LogBuffer buffer) : IView
         _source = selected == 0 ? null : _source;
 
         var area = new Rect(0, 0, ModPage.Width, Parts.RowHeight);
-        page.Parts.Picker(page.Tools, area, "Show lines from", choices, selected, index =>
+        page.Parts.Picker(page.Tools, area, "Show lines from", choices, selected, startsAgain: true, index =>
         {
             _source = index == 0 ? null : choices[index];
             _hasNewSource = true;
@@ -69,11 +68,7 @@ internal sealed class LogView(LogBuffer buffer) : IView
             text = text[..LongestLine] + "...";
         }
 
-        TMP_Text label = page.Parts.Label(page.List, new Rect(0, top, ModPage.Width, 0), text, ToneOf(line.Level), LetterSize);
-        label.enableWordWrapping = true;
-        label.overflowMode = TextOverflowModes.Overflow;
-        float height = label.GetPreferredValues(text, ModPage.Width, float.PositiveInfinity).y;
-        Parts.Place(label.transform, new Rect(0, top, ModPage.Width, height));
+        float height = page.Parts.Paragraph(page.List, new Vector2(0, top), ModPage.Width, text, ToneOf(line.Level), LetterSize);
         return height + 2;
     }
 

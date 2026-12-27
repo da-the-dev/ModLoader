@@ -22,6 +22,9 @@ public enum Tone
 /// <param name="CanSwitchNextLaunch">False for plugins and mods in subfolders.</param>
 /// <param name="CanSwitchLive">True if the mod can switch while the game runs.</param>
 /// <param name="IsPending">The player changed the switch, and the game hasn't restarted since.</param>
+/// <param name="IsLocked">The mod says it can't be switched live right now.</param>
+/// <param name="LockReason">Why it is locked, in the mod's own words, or null.</param>
+/// <param name="InactiveReason">Why the mod loaded but keeps itself off, in its own words, or null.</param>
 /// <param name="LiveError">What the mod's own code reported when it was switched live, or null.</param>
 /// <param name="RenameError">Why the mod's file couldn't be renamed at this launch, or null.</param>
 public sealed record ModState(
@@ -29,10 +32,13 @@ public sealed record ModState(
     bool CanSwitchNextLaunch,
     bool CanSwitchLive,
     bool IsPending,
+    bool IsLocked,
+    string? LockReason,
+    string? InactiveReason,
     string? LiveError,
     string? RenameError);
 
-/// <summary>The one line under each mod's name. When several things are true, the most urgent one is shown.</summary>
+/// <summary>The status under each mod's name. When several things are true, the most urgent one is shown.</summary>
 public static class ModStatusText
 {
     public static (string Text, Tone Tone) Describe(ModState mod)
@@ -57,6 +63,16 @@ public static class ModStatusText
         if (mod.IsPending)
         {
             return ("Needs restart", Tone.Warning);
+        }
+
+        if (mod.InactiveReason != null)
+        {
+            return ($"Not active. {mod.InactiveReason}", Tone.Warning);
+        }
+
+        if (mod.IsLocked)
+        {
+            return ($"Running. Can't be switched now. {mod.LockReason}".TrimEnd(), Tone.Good);
         }
 
         return mod.Status switch

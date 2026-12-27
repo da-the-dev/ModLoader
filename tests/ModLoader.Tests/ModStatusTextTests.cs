@@ -9,6 +9,9 @@ public class ModStatusTextTests
         CanSwitchNextLaunch: true,
         CanSwitchLive: false,
         IsPending: false,
+        IsLocked: false,
+        LockReason: null,
+        InactiveReason: null,
         LiveError: null,
         RenameError: null);
 
@@ -27,6 +30,25 @@ public class ModStatusTextTests
     {
         Assert.Equal("Running, can be switched live", TextOf(Running with { CanSwitchLive = true }));
         Assert.Equal("Running. Can't be turned off here.", TextOf(Running with { CanSwitchNextLaunch = false }));
+    }
+
+    [Fact]
+    public void A_locked_mod_gives_its_reason_if_it_has_one()
+    {
+        ModState locked = Running with { CanSwitchLive = true, IsLocked = true };
+
+        Assert.Equal("Running. Can't be switched now.", TextOf(locked));
+        Assert.Equal(
+            "Running. Can't be switched now. A shell is in flight.",
+            TextOf(locked with { LockReason = "A shell is in flight." }));
+    }
+
+    [Fact]
+    public void A_mod_that_keeps_itself_off_says_why()
+    {
+        ModState mod = Running with { IsLocked = true, InactiveReason = "Another mod does the same." };
+
+        Assert.Equal(("Not active. Another mod does the same.", Tone.Warning), ModStatusText.Describe(mod));
     }
 
     [Fact]

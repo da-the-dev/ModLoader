@@ -125,7 +125,15 @@ internal sealed class SelfTestRunner
         yield return 1;
         foreach (float wait in Click("Now")) { yield return wait; }
         Check("A locked mod can't be switched", toggle.IsOn());
+        CheckText("A locked mod says why", "Running. Can't be switched now. The test has locked it, and this text is long enough to wrap.");
+        foreach (float wait in Screenshot("locked")) { yield return wait; }
         SetTestSetting("Locked", false);
+        SetTestSetting("Inactive", true);
+        yield return 1;
+        CheckText("A mod that keeps itself off says why", "Not active. The test told it to rest.");
+        SetTestSetting("Inactive", false);
+        yield return 1;
+        CheckText("The reason goes away", "Running, can be switched live");
 
         foreach (float wait in Click("Next launch")) { yield return wait; }
         bool isPending = _savedChoices.Choices.Pending.TryGetValue(Ballistics, out bool isWantedOn) && !isWantedOn;
@@ -180,6 +188,20 @@ internal sealed class SelfTestRunner
         Check("Typing leaves the clipboard open", _tabs.FindVisible()?.CurrentView is SettingsView);
         foreach (float wait in _player.PressEnter(FindTextBox("Words"))) { yield return wait; }
         Check("Letters are saved", $"{TestSetting("Words")}".StartsWith("helloew", StringComparison.Ordinal), $"{TestSetting("Words")}");
+
+        foreach (float wait in TypeAndEnter("Share", "9")) { yield return wait; }
+        CheckSetting("A decimal inside the limits is saved", "Share", "0.59");
+
+        // 0.59e1 is another way to write 5.9.
+        foreach (float wait in TypeAndEnter("Share", "e1")) { yield return wait; }
+        CheckSetting("A number outside the limits keeps the old value", "Share", "0.59");
+        CheckText("The limits are explained", "5.9 is not allowed. Share is still 0.59.");
+        foreach (float wait in ChooseNext("Level", isNext: true)) { yield return wait; }
+        CheckSetting("The arrow steps a limited number", "Level", "5");
+        foreach (float wait in ChooseNext("Level", isNext: true)) { yield return wait; }
+        CheckSetting("It stops at the largest", "Level", "5");
+        foreach (float wait in ChooseNext("Level", isNext: false)) { yield return wait; }
+        CheckSetting("The other arrow goes back", "Level", "4");
 
         Transform picker = GameScreen.FindTexts("Season")[0].parent;
         foreach (float wait in _player.Click(GameScreen.PositionOf(picker.Find("NextOnPointerClick")))) { yield return wait; }
@@ -419,6 +441,17 @@ internal sealed class SelfTestRunner
         foreach (float wait in _player.PressEnter(FindTextBox(settingName))) { yield return wait; }
     }
 
+    private IEnumerable<float> ChooseNext(string settingName, bool isNext)
+    {
+        Transform arrow = GameScreen.FindTexts(settingName)[0].parent.Find(isNext ? "NextOnPointerClick" : "PreviousOnPointerClick");
+        return _player.Click(GameScreen.PositionOf(arrow));
+    }
+
+    private void CheckText(string name, string text)
+    {
+        Check(name, GameScreen.FindTexts(text).Count == 1);
+    }
+
     private static TMP_InputField FindTextBox(string settingName)
     {
         return GameScreen.FindTexts(settingName)[0].parent.GetComponentInChildren<TMP_InputField>();
@@ -455,7 +488,7 @@ internal sealed class SelfTestRunner
 
     private void CheckSetting(string name, string setting, string expected)
     {
-        string value = $"{TestSetting(setting)}";
+        string value = SettingText.Format(TestSetting(setting) ?? "");
         Check(name, value == expected, value);
     }
 

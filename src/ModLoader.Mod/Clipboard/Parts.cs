@@ -77,6 +77,17 @@ internal sealed class Parts
         return label;
     }
 
+    /// <summary>Text that continues on the next line when it is too long. Returns its height.</summary>
+    public float Paragraph(Transform parent, Vector2 corner, float width, string text, Tone tone, float size)
+    {
+        TMP_Text label = Label(parent, new Rect(corner.x, corner.y, width, 0), text, tone, size);
+        label.enableWordWrapping = true;
+        label.overflowMode = TextOverflowModes.Overflow;
+        float height = label.GetPreferredValues(text, width, float.PositiveInfinity).y;
+        Place(label.transform, new Rect(corner.x, corner.y, width, height));
+        return height;
+    }
+
     public static void SetText(TMP_Text label, string text, Tone tone)
     {
         label.text = text;
@@ -128,8 +139,16 @@ internal sealed class Parts
         return toggle;
     }
 
-    /// <summary>A value between two arrows. After the last choice it starts again from the first.</summary>
-    public void Picker(Transform parent, Rect area, string text, List<string> choices, int selected, Action<int> onChange)
+    /// <summary>A value between two arrows.</summary>
+    /// <param name="startsAgain">True goes from the last choice to the first. False stops there.</param>
+    public void Picker(
+        Transform parent,
+        Rect area,
+        string text,
+        List<string> choices,
+        int selected,
+        bool startsAgain,
+        Action<int> onChange)
     {
         GameObject copy = Copy(_picker, parent, area);
         SetLabel(copy, text);
@@ -143,6 +162,7 @@ internal sealed class Parts
         OptionsButtonUGUI picker = copy.GetComponent<OptionsButtonUGUI>();
         picker.SetOptions(gameList.Cast<Il2CppSystem.Collections.Generic.IList<string>>());
         picker.SelectedIndex = selected;
+        picker.Loop = startsAgain;
         picker.OnValueChanged = onChange;
     }
 

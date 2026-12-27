@@ -1,5 +1,6 @@
 using Il2CppTMPro;
 using MelonLoader;
+using MelonLoader.Preferences;
 using ModLoader.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +10,8 @@ namespace ModLoader.Mod.Clipboard;
 /// <summary>Edits the settings that mods keep in MelonPreferences. Every change is saved at once.</summary>
 internal sealed class SettingsView(MelonLogger.Instance logger) : IView
 {
-    private const float LineHeight = Parts.RowHeight + 10;
+    private const float SpaceBetweenEntries = 14;
+    private const float SpaceAboveDescription = 6;
 
     public string Name => "Settings";
 
@@ -25,11 +27,12 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
             }
 
             page.Parts.Headline(page.List, new Rect(0, top, ModPage.Width, Parts.RowHeight), NameOf(category));
-            top += LineHeight;
+            top += Parts.RowHeight + SpaceBetweenEntries;
             foreach (MelonPreferences_Entry entry in entries)
             {
                 AddEntry(page, new Rect(0, top, ModPage.Width, Parts.RowHeight), entry);
-                top += LineHeight;
+                top += Parts.RowHeight;
+                top += AddDescription(page, top, entry) + SpaceBetweenEntries;
             }
         }
 
@@ -47,19 +50,50 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
     private void AddEntry(ModPage page, Rect area, MelonPreferences_Entry entry)
     {
         Type type = entry.GetReflectedType();
+        IReadOnlyList<object> numbers = NumbersToChoose(entry);
         if (type == typeof(bool))
         {
             AddCheckBox(page, area, entry);
         }
         else if (type.IsEnum && !type.IsDefined(typeof(FlagsAttribute), inherit: false))
         {
-            AddPicker(page, area, entry, type);
+            // Some enums have two names for one value. Keeping both would show the same choice twice.
+            List<object> values = Enum.GetValues(type).Cast<object>().Distinct().ToList();
+            AddPicker(page, area, entry, values, startsAgain: true);
+        }
+        else if (numbers.Count > 0)
+        {
+            AddPicker(page, area, entry, numbers, startsAgain: false);
         }
         else
         {
             // Includes [Flags] enums, which are typed as "Read, Write".
             AddTextBox(page, area, entry, type);
         }
+    }
+
+    /// <summary>Returns the height of the description, or 0 if the setting has none.</summary>
+    private static float AddDescription(ModPage page, float top, MelonPreferences_Entry entry)
+    {
+        string text = entry.Description ?? "";
+        if (entry.Validator is IValueRange range && NumbersToChoose(entry).Count == 0)
+        {
+            text = $"{text} From {SettingText.Format(range.MinValue)} to {SettingText.Format(range.MaxValue)}.".TrimStart();
+        }
+
+        if (text.Length == 0)
+        {
+            return 0;
+        }
+
+        var corner = new Vector2(5, top + SpaceAboveDescription);
+        return SpaceAboveDescription + page.Parts.Paragraph(page.List, corner, ModPage.Width - 5, text, Tone.Faint, Parts.SmallTextSize);
+    }
+
+    // Empty unless the mod limits the setting to a few whole numbers.
+    private static IReadOnlyList<object> NumbersToChoose(MelonPreferences_Entry entry)
+    {
+        return entry.Validator is IValueRange range ? RangeChoices.List(range.MinValue, range.MaxValue) : [];
     }
 
     private void AddCheckBox(ModPage page, Rect area, MelonPreferences_Entry entry)
@@ -72,13 +106,23 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
         });
     }
 
-    private void AddPicker(ModPage page, Rect area, MelonPreferences_Entry entry, Type type)
+    private void AddPicker(
+        ModPage page,
+        Rect area,
+        MelonPreferences_Entry entry,
+        IReadOnlyList<object> values,
+        bool startsAgain)
     {
-        // Some enums have two names for one value. Keeping both would show the same choice twice.
-        List<object> values = Enum.GetValues(type).Cast<object>().Distinct().ToList();
-        List<string> names = values.ConvertAll(SettingText.Format);
-        int selected = Math.Max(0, values.IndexOf(entry.BoxedValue));
-        page.Parts.Picker(page.List, area, NameOf(entry), names, selected, index => Change(page, entry, values[index]));
+        List<string> names = values.Select(SettingText.Format).ToList();
+        int selected = Math.Max(0, names.IndexOf(TextOf(entry)));
+        page.Parts.Picker(
+            page.List,
+            area,
+            NameOf(entry),
+            names,
+            selected,
+            startsAgain,
+            index => Change(page, entry, values[index]));
     }
 
     private void AddTextBox(ModPage page, Rect area, MelonPreferences_Entry entry, Type type)
@@ -109,6 +153,14 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
     {
         try
         {
+            // MelonLoader would quietly change the value to one that is allowed.
+            if (entry.Validator != null && !entry.Validator.IsValid(value))
+            {
+                string text = SettingText.Format(value);
+                page.ShowMessage($"{text} is not allowed. {NameOf(entry)} is still {TextOf(entry)}.", Tone.Error);
+                return;
+            }
+
             entry.BoxedValue = value;
             entry.Category.SaveToFile(printmsg: false);
             page.ShowMessage("");

@@ -7,7 +7,7 @@ namespace ModLoader.Mod.Clipboard;
 /// <summary>Lists the mods, with a check box for right now and one for the next launch.</summary>
 internal sealed class ModsView(SavedChoices savedChoices) : IView
 {
-    private const float ModHeight = 88;
+    private const float SmallestModHeight = 88;
     private const float SpaceBetweenMods = 36;
     private const float SwitchWidth = 260;
     private const float TextWidth = ModPage.Width - SwitchWidth - 10;
@@ -33,8 +33,7 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
                 page.Parts.Line(page.List, new Rect(0, top - (SpaceBetweenMods / 2), ModPage.Width, 2));
             }
 
-            AddMod(page, row, top);
-            top += ModHeight + SpaceBetweenMods;
+            top += AddMod(page, row, top) + SpaceBetweenMods;
         }
 
         page.SetListHeight(top);
@@ -72,21 +71,24 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
         }
     }
 
-    private void AddMod(ModPage page, ModRow row, float top)
+    /// <summary>Returns the height of the mod's part of the list. A long status takes more lines.</summary>
+    private float AddMod(ModPage page, ModRow row, float top)
     {
         const float LineHeight = 26;
         (string status, Tone tone) = ModStatusText.Describe(StateOf(row));
 
         var titleArea = new Rect(0, top, TextWidth, 32);
         var authorArea = new Rect(0, top + 30, TextWidth, LineHeight);
-        var statusArea = new Rect(0, top + 30 + LineHeight, TextWidth, LineHeight);
+        const float StatusTop = 30 + LineHeight;
         page.Parts.Label(page.List, titleArea, $"{row.Info.Name} {row.Info.Version}");
         page.Parts.Label(page.List, authorArea, $"by {row.Info.Author}", Tone.Faint, Parts.SmallTextSize);
-        page.Parts.Label(page.List, statusArea, status, tone, Parts.SmallTextSize);
+        var statusCorner = new Vector2(0, top + StatusTop);
+        float statusHeight = page.Parts.Paragraph(page.List, statusCorner, TextWidth, status, tone, Parts.SmallTextSize);
 
         const float SwitchLeft = ModPage.Width - SwitchWidth;
         AddNextLaunchSwitch(page, new Rect(SwitchLeft, top, SwitchWidth, Parts.RowHeight), row.File);
         AddLiveSwitch(page, new Rect(SwitchLeft, top + Parts.RowHeight, SwitchWidth, Parts.RowHeight), row.LiveToggle);
+        return Mathf.Max(SmallestModHeight, StatusTop + statusHeight);
     }
 
     private void AddNextLaunchSwitch(ModPage page, Rect area, ModFile? file)
@@ -134,6 +136,9 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
             CanSwitchNextLaunch: row.File != null,
             CanSwitchLive: row.LiveToggle != null,
             isPending,
+            IsLocked: row.LiveToggle != null && !row.LiveToggle.CanToggleNow(),
+            ModReason.CannotToggle(row.Melon),
+            ModReason.Inactive(row.Melon),
             row.LiveToggle?.Error,
             renameError);
     }
