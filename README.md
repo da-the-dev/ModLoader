@@ -12,7 +12,7 @@ During a mission, press Esc and choose the settings there.
 | View | What it does |
 |---|---|
 | Mods | "Next launch" turns a mod on or off after a restart. "Now" appears on mods that can switch while the game runs. "Disable all" remembers what was on, and "Restore previous" brings it back |
-| Settings | Changes the settings that mods keep in MelonLoader's preferences. They are saved as soon as you change them. In a text box, press Enter or click somewhere else to save |
+| Settings | Changes the settings that mods keep in MelonLoader's preferences. They are saved as soon as you change them. In a text box, press Enter or click somewhere else to save. Esc drops the change and closes the clipboard |
 | Log | Shows the last 200 log lines, for all mods or one |
 
 If the Mods tab is missing after a game update, rename a mod in the `Mods` folder from `X.dll` to `X.dll.disabled` to turn
@@ -69,7 +69,8 @@ The self-test clicks and types in the game's UI and then quits. It leaves your m
 so you can keep working. Only one copy of the game can run at a time.
 
 Run it on a copy of the game, so the real install stays as it is. The copy shares its saves with the real install. The
-test stays in the main menu, which doesn't write campaign progress. In zsh:
+test stays in the main menu, which doesn't write campaign progress. Take the game first, as `../agent-tooling/README.md` describes, and release it
+afterwards. In zsh:
 
 ```bash
 bottle="$HOME/Library/Application Support/CrossOver/Bottles/Steam x64/drive_c"
@@ -117,6 +118,7 @@ while the game runs:
 | `GUILayout`, `GUI.TextField`, `GUI.BeginScrollView` | Exception | Copies of the game's own UI, see `Parts` |
 | `GUI.Button` | Never reports a click when there are several buttons | The same |
 | `UnityEvent<bool>` with a C# listener | The listener always gets `true` | Ask the check box for its state, see `Parts.CheckBox` |
+| Typing in the game's text boxes (`TMP_InputField`) | They ignore every key while MelonLoader runs, the game's own boxes too | Pass the keys on from `OnGUI`, see `TextBoxKeys` |
 | `UnityEngine.Input` | Exception, because the game uses the newer Input System | `Keyboard.current` |
 | `MessageBoxTimeout` under Wine | Ignores the time limit | Our own timer in `SafeStart` |
 
