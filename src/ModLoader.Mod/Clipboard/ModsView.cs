@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ModLoader.Mod.Clipboard;
 
 /// <summary>Lists the mods, with a check box for right now and one for the next launch.</summary>
-internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock) : IView
+internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock, UpdateCheck updateCheck) : IView
 {
     private const float SmallestModHeight = 88;
     private const float SpaceBetweenMods = 36;
@@ -25,6 +25,7 @@ internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock)
         _hasChanged = false;
 
         AddButtons(page);
+        AddUpdateNotice(page);
         float top = 0;
         foreach (ModRow row in _rows)
         {
@@ -71,6 +72,17 @@ internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock)
             scoreBlock.IsRunModded,
             needsRestart: savedChoices.Choices.Pending.Count > 0);
         page.ShowMessage(message, tone);
+    }
+
+    // At the top, because ModLoader itself is at the end of the list.
+    private void AddUpdateNotice(ModPage page)
+    {
+        if (updateCheck.NewerVersion != null)
+        {
+            const float Left = 490;
+            var area = new Rect(Left, 0, ModPage.Width - Left, Parts.RowHeight);
+            page.Parts.Label(page.Notice, area, $"{updateCheck.NewerVersion} is out", Tone.Warning, Parts.SmallTextSize);
+        }
     }
 
     /// <summary>Returns the height of the mod's part of the list. A long status takes more lines.</summary>
@@ -142,7 +154,8 @@ internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock)
             ModReason.CannotToggle(row.Melon),
             ModReason.Inactive(row.Melon),
             row.LiveToggle?.Error,
-            renameError);
+            renameError,
+            row.Melon is ModLoaderMelon ? updateCheck.NewerVersion : null);
     }
 
     // Everything on the page that can change by itself, as one text that is easy to compare.

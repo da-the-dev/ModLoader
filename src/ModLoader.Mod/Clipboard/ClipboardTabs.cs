@@ -8,6 +8,7 @@ namespace ModLoader.Mod.Clipboard;
 internal sealed class ClipboardTabs(
     SavedChoices savedChoices,
     ScoreBlock scoreBlock,
+    UpdateCheck updateCheck,
     LogBuffer logBuffer,
     MelonLogger.Instance logger)
 {
@@ -46,7 +47,7 @@ internal sealed class ClipboardTabs(
 
     private void Add(Transform settingsPage)
     {
-        List<IView> views = [new ModsView(savedChoices, scoreBlock), new SettingsView(logger), new LogView(logBuffer)];
+        List<IView> views = [new ModsView(savedChoices, scoreBlock, updateCheck), new SettingsView(logger), new LogView(logBuffer)];
         try
         {
             _tabs.Add(ClipboardTab.Add(settingsPage, views));

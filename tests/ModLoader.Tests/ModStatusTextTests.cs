@@ -53,6 +53,12 @@ public class ModStatusTextTests
     }
 
     [Fact]
+    public void A_newer_version_is_mentioned()
+    {
+        Assert.StartsWith("Running. Version 9.0.0 is out.", TextOf(Running with { NewerVersion = "9.0.0" }));
+    }
+
+    [Fact]
     public void A_pending_change_hides_the_running_state()
     {
         Assert.Equal(("Needs restart", Tone.Warning), ModStatusText.Describe(Running with { IsPending = true }));

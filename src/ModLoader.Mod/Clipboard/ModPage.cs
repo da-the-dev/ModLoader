@@ -36,6 +36,7 @@ internal sealed class ModPage
 
         Parts = new Parts(settingsPage, Root.transform);
         Views = NewArea("Views", Root.transform, top: 0);
+        Notice = NewArea("Notice", Root.transform, top: 0);
         Tools = NewArea("Tools", Root.transform, ToolsTop);
         List = NewArea("List", _scroll.content, top: 0);
         _message = Parts.Label(Root.transform, new Rect(Left, MessageTop, Width, 30), "", size: Parts.SmallTextSize);
@@ -46,6 +47,9 @@ internal sealed class ModPage
     public Parts Parts { get; }
 
     public Transform Views { get; }
+
+    /// <summary>Beside the buttons for the views, for something the current view wants to point out.</summary>
+    public Transform Notice { get; }
 
     public Transform Tools { get; }
 
@@ -83,6 +87,7 @@ internal sealed class ModPage
     public void Clear()
     {
         ShowMessage("");
+        RemoveChildren(Notice);
         RemoveChildren(Tools);
         RemoveChildren(List);
     }

@@ -8,7 +8,7 @@ does not replace it.
 Open the game's settings, see every installed mod, turn each one on or off, and know whether
 the change is live or needs a restart.
 
-**Not in v1:** downloading or updating mods, Nexus integration, load-order
+**Not included:** downloading or updating mods (ModLoader only says when it has a newer version itself), Nexus integration, load-order
 editing, BepInEx support.
 
 ## Environment (shared by all three repos)

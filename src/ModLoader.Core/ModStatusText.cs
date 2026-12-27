@@ -27,6 +27,7 @@ public enum Tone
 /// <param name="LockReason">Why it is locked, in the mod's own words, or null.</param>
 /// <param name="InactiveReason">Why the mod loaded but keeps itself off, in its own words, or null.</param>
 /// <param name="LiveError">What the mod's own code reported when it was switched live, or null.</param>
+/// <param name="NewerVersion">A newer version the player could install, or null. Only known for ModLoader itself.</param>
 /// <param name="RenameError">Why the mod's file couldn't be renamed at this launch, or null.</param>
 public sealed record ModState(
     ModStatus Status,
@@ -37,7 +38,8 @@ public sealed record ModState(
     string? LockReason,
     string? InactiveReason,
     string? LiveError,
-    string? RenameError);
+    string? RenameError,
+    string? NewerVersion = null);
 
 /// <summary>The status under each mod's name. When several things are true, the most urgent one is shown.</summary>
 public static class ModStatusText
@@ -87,6 +89,11 @@ public static class ModStatusText
 
     private static string DescribeRunning(ModState mod)
     {
+        if (mod.NewerVersion != null)
+        {
+            return $"Running. Version {mod.NewerVersion} is out. Get it from the page you downloaded ModLoader from.";
+        }
+
         if (!mod.CanSwitchNextLaunch)
         {
             return "Running. Can't be turned off here.";

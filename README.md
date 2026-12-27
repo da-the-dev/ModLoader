@@ -20,6 +20,10 @@ started with mods stays off them, even if you turn the mods off and continue it 
 "Now" still counts as running. To get scores again, turn your mods off for the next launch and start a new run. ModLoader
 itself doesn't count. Achievements and campaign progress work as usual.
 
+At each start, ModLoader asks GitHub whether there is a newer version, and says so on the Mods tab. It downloads nothing
+and sends nothing about you or your mods, but GitHub sees your IP address, as any website does. To turn this off, clear
+"Check for updates" under ModLoader in the Settings view.
+
 If the Mods tab is missing after a game update, rename a mod in the `Mods` folder from `X.dll` to `X.dll.disabled` to turn
 it off.
 
