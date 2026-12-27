@@ -174,3 +174,20 @@ A `?` type in the Mod project can also fail the build with error CS0656. Copy `N
 ## License
 
 GNU General Public License, version 3. The text is in [LICENSE](LICENSE).
+
+## Releases
+
+Pushing a tag such as `v1.2.3`, matching the version in the code, builds the mod on GitHub and publishes a release with
+checksums and a signed record of the build. Check a download with `gh attestation verify <file> --repo da-the-dev/ModLoader`.
+Starting the Release workflow by hand builds the same files and releases nothing.
+
+The build has no copy of the game. It compiles against stubs of the game's assemblies from the private
+`ironnest-stubs` repo, which it reads with the `STUBS_KEY` secret.
+
+The upload to Nexus Mods starts once these are set, and then waits for approval on the run's page. The first file on a
+Nexus page has to be uploaded by hand, and its ID is under API Info in the page's Files tab.
+
+```bash
+gh variable set NEXUS_FILE_ID --repo da-the-dev/ModLoader
+gh secret set NEXUSMODS_API_KEY --env nexus --repo da-the-dev/ModLoader
+```

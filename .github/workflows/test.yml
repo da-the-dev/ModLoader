@@ -1,0 +1,49 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/ModLoader.Tests
+
+  # Pull requests from forks get no secrets, so only our own pushes can build against the stubs.
+  mod:
+    name: Build the whole mod
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Get the stubs of the game's assemblies
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: da-the-dev/ironnest-stubs
+          ssh-key: ${{ secrets.STUBS_KEY }}
+          path: .stubs
+          persist-credentials: false
+      - name: Get MelonLoader
+        run: bash tools/release/melonloader.sh .stubs
+      - name: Use them as the game folder
+        run: echo "GameDir=$GITHUB_WORKSPACE/.stubs" >> "$GITHUB_ENV"
+      - run: dotnet restore --locked-mode
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore
