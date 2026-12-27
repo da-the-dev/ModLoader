@@ -111,7 +111,7 @@ startup can be disabled without leaving the game.
 3. The game's settings clipboard can take another tab. A copied tab button switches pages without a patch, once it has its
    own page and click event.
 4. The game's text boxes ignore the keyboard while MelonLoader runs, so ModLoader passes the keys to its own. The game's
-   leaderboard name and pet name have the same problem, and ModLoader doesn't fix those.
+   leaderboard name box has the same problem, and ModLoader doesn't fix that one.
 5. IronNestBallistics keeps its own `config.cfg`, so its settings don't appear in the Settings tab. Accepted for v1.
 
 ## Not tested yet
