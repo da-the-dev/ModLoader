@@ -42,10 +42,10 @@ internal static class WindowsInput
         mouse_event(isDown ? LeftDown : LeftUp, 0, 0, 0, 0);
     }
 
-    public static void ScrollUp()
+    public static void Scroll(bool isUp)
     {
         const int OneStep = 120;
-        mouse_event(Wheel, 0, 0, OneStep, 0);
+        mouse_event(Wheel, 0, 0, isUp ? OneStep : -OneStep, 0);
     }
 
     [DllImport("user32.dll")]

@@ -29,6 +29,7 @@ internal sealed class Parts
     private readonly GameObject _picker;
     private readonly GameObject _textBox;
     private readonly GameObject _label;
+    private readonly GameObject _line;
 
     /// <param name="settingsPage">One of the pages from <see cref="ClipboardFinder"/>.</param>
     /// <param name="owner">The templates are kept here, and disappear with it.</param>
@@ -46,6 +47,7 @@ internal sealed class Parts
         _picker = CopyTemplate(Find(options, "OptionsButtonConsoleUGUI (PetType)"));
         _textBox = CopyTemplate(Find(options, "TextfieldConsoleUGUI (Username)"));
         _label = CopyTemplate(Find(options, "ToggleConsoleUGUI (Outline)/Label"));
+        _line = CopyTemplate(Find(options, "HeadlineUGUI (Game)/RawImage"));
     }
 
     /// <summary>Like Transform.Find, but says what is missing. A game update can rename things.</summary>
@@ -88,6 +90,15 @@ internal sealed class Parts
     public void Headline(Transform parent, Rect area, string text)
     {
         SetLabel(Copy(_headline, parent, area), text);
+    }
+
+    /// <summary>A thin line across the paper, fainter than the one under a headline.</summary>
+    public void Line(Transform parent, Rect area)
+    {
+        RawImage line = Copy(_line, parent, area).GetComponent<RawImage>();
+        Color color = line.color;
+        color.a = 0.45f;
+        line.color = color;
     }
 
     public Button Button(Transform parent, Rect area, string text, Action onClick)

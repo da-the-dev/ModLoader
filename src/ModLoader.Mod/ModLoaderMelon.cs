@@ -3,7 +3,7 @@ using MelonLoader.Utils;
 using ModLoader.Core;
 using ModLoader.Mod.Clipboard;
 
-[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.1.0", "ModLoader contributors")]
+[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.1.1", "ModLoader contributors")]
 // The names MelonLoader prints in Latest.log: developer first, then game.
 [assembly: MelonGame("Iron Nest", "Iron Nest Heavy Turret Simulator")]
 

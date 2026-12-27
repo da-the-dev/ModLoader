@@ -281,7 +281,20 @@ internal sealed class SelfTestRunner
         foreach (float wait in _player.Click(hiddenSwitch)) { yield return wait; }
         Check("A hidden switch ignores clicks", _savedChoices.Choices.Pending.Count == 0);
 
-        // That click can land beside the clipboard, which may close it.
+        ScrollRect scroll = FindOnPage($"ContentCtn/{ClipboardTab.PageName}").GetComponentInChildren<ScrollRect>();
+        for (int i = 0; i < 40; i++)
+        {
+            foreach (float wait in _player.ScrollDown(GameScreen.PositionOf(scroll.viewport))) { yield return wait; }
+        }
+
+        foreach (float wait in Screenshot("many-bottom")) { yield return wait; }
+        Vector2 lastSwitch = GameScreen.PositionOf(GameScreen.FindTexts("Next launch")[^1]);
+        foreach (float wait in _player.Click(lastSwitch)) { yield return wait; }
+        ModFile lastMod = _savedChoices.ReadCatalog().FindLast(row => row.File != null)!.File!;
+        Check("The last mod can be reached by scrolling", !_savedChoices.Choices.IsWantedOn(lastMod), lastMod.Name);
+        foreach (float wait in _player.Click(lastSwitch)) { yield return wait; }
+
+        // The first click can land beside the clipboard, which may close it.
         Check("The settings are still open", _tabs.FindVisible() != null);
         foreach (float wait in Click("Disable all")) { yield return wait; }
         int pending = _savedChoices.Choices.Pending.Count;

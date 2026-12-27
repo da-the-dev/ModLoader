@@ -8,6 +8,7 @@ namespace ModLoader.Mod.Clipboard;
 internal sealed class ModsView(SavedChoices savedChoices) : IView
 {
     private const float ModHeight = 88;
+    private const float SpaceBetweenMods = 36;
     private const float SwitchWidth = 260;
     private const float TextWidth = ModPage.Width - SwitchWidth - 10;
 
@@ -27,8 +28,13 @@ internal sealed class ModsView(SavedChoices savedChoices) : IView
         float top = 0;
         foreach (ModRow row in _rows)
         {
+            if (top > 0)
+            {
+                page.Parts.Line(page.List, new Rect(0, top - (SpaceBetweenMods / 2), ModPage.Width, 2));
+            }
+
             AddMod(page, row, top);
-            top += ModHeight;
+            top += ModHeight + SpaceBetweenMods;
         }
 
         page.SetListHeight(top);

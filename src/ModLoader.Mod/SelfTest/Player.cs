@@ -55,18 +55,22 @@ internal sealed class Player(bool usesRealInput)
         yield return 0.6f;
     }
 
-    public IEnumerable<float> ScrollUp(Vector2 place)
+    public IEnumerable<float> ScrollUp(Vector2 place) => Scroll(place, isUp: true);
+
+    public IEnumerable<float> ScrollDown(Vector2 place) => Scroll(place, isUp: false);
+
+    private IEnumerable<float> Scroll(Vector2 place, bool isUp)
     {
         if (usesRealInput)
         {
             WindowsInput.MoveMouse(place);
             yield return 0.2f;
-            WindowsInput.ScrollUp();
+            WindowsInput.Scroll(isUp);
         }
         else
         {
             PointerEventData pointer = PointAt(place);
-            pointer.scrollDelta = Vector2.up;
+            pointer.scrollDelta = isUp ? Vector2.up : Vector2.down;
             GameObject? hit = FindTopItem(pointer);
             ScrollRect? list = hit == null ? null : hit.GetComponentInParent<ScrollRect>();
             if (list != null)
@@ -75,7 +79,7 @@ internal sealed class Player(bool usesRealInput)
             }
         }
 
-        yield return 0.2f;
+        yield return 0.05f;
     }
 
     /// <summary>Types at the end of the text box that was clicked. Only small letters and digits.</summary>
