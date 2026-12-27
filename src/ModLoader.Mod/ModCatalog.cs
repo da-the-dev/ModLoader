@@ -8,12 +8,14 @@ namespace ModLoader.Mod;
 /// <param name="File">The file to switch at the next launch. Null means the mod list can't change this mod.</param>
 /// <param name="LiveToggle">Null if the mod can only change at the next launch.</param>
 /// <param name="Melon">The loaded mod, or null if it isn't running.</param>
+/// <param name="ReadProblem">Why the file can't be read, or null.</param>
 internal sealed record ModRow(
     MelonMetadata Info,
     ModStatus Status,
     ModFile? File,
     LiveToggle? LiveToggle,
-    MelonBase? Melon);
+    MelonBase? Melon,
+    string? ReadProblem = null);
 
 /// <summary>Combines the files in the Mods folder with what MelonLoader actually loaded.</summary>
 internal static class ModCatalog
@@ -24,8 +26,13 @@ internal static class ModCatalog
         foreach (ModFile file in modFolder.Scan())
         {
             // Files without MelonInfo are helper libraries, not mods.
-            MelonMetadata? info = MelonMetadata.Read(PathOnDisk(file));
-            if (info != null)
+            MelonMetadata? info = MelonMetadata.Read(PathOnDisk(file), out string? problem);
+            if (problem != null)
+            {
+                info = new MelonMetadata(file.Name, "", "unknown");
+                rows.Add(new ModRow(info, StatusOfUnreadable(file), file, LiveToggle: null, Melon: null, problem));
+            }
+            else if (info != null)
             {
                 rows.Add(DescribeFile(file, info));
             }
@@ -40,6 +47,11 @@ internal static class ModCatalog
         MelonBase? melon = FindRunning(PathOnDisk(file));
         LiveToggle? liveToggle = melon == null ? null : LiveToggle.Find(melon);
         return new ModRow(info, StatusOf(file, melon), file, liveToggle, melon);
+    }
+
+    private static ModStatus StatusOfUnreadable(ModFile file)
+    {
+        return file.State == ModFileState.Conflict ? ModStatus.Conflict : ModStatus.Unreadable;
     }
 
     private static ModStatus StatusOf(ModFile file, MelonBase? melon)

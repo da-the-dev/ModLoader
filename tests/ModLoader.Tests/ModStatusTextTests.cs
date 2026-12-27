@@ -19,6 +19,7 @@ public class ModStatusTextTests
     [InlineData(ModStatus.Running, "Running", Tone.Good)]
     [InlineData(ModStatus.Off, "Off", Tone.Faint)]
     [InlineData(ModStatus.FailedToLoad, "Failed to load. See the log.", Tone.Error)]
+    [InlineData(ModStatus.Unreadable, "The file can't be read. It may be damaged.", Tone.Error)]
     [InlineData(ModStatus.Conflict, "Both .dll and .dll.disabled exist. Remove one.", Tone.Error)]
     public void Each_status_has_its_own_text(ModStatus status, string text, Tone tone)
     {

@@ -133,7 +133,7 @@ Run the scenarios in this order, because each one checks what the launch before 
 | `settings` | Editing settings, and the log. Changes a setting of ToggleTestMod |
 | `change` | The mod list, live switching and the game's own tabs, on the Esc clipboard. Plans to turn IronNestBallistics off |
 | `disabled` | IronNestBallistics is off and the setting was kept, on the main menu's clipboard. Plans to turn it on again |
-| `enabled` | IronNestBallistics is back. Tries "Disable all" and "Restore previous". Copy ten more mod files to `Mods` first, so the list scrolls |
+| `enabled` | IronNestBallistics is back. Tries "Disable all" and "Restore previous". First add to `Mods`: ten more mod files, so the list scrolls, `ADamaged.dll` with the first half of a mod file, and any Windows library as `ANative.dll` |
 | `scores` | Which scores would be sent. A guard stops them all, so nothing reaches a leaderboard. Run it with a mod, then with an empty `Mods` folder |
 | `recovered` | Copy `CrashTestMod.dll` to `Mods` first and start the game twice. The first launch crashes, and the second starts with mods off |
 

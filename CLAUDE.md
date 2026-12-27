@@ -12,4 +12,4 @@ the design is in [PLAN.md](PLAN.md).
 - It is a `MelonPlugin` and deploys to `Plugins/`, because plugins load before the `Mods` folder is scanned.
 - Never delete a mod file, only rename it. If `X.dll` and `X.dll.disabled` both exist, touch neither and report it.
 - It must never disable itself.
-- Balistics and Commander implement the live-toggle contract in `PLAN.md`. Changing it means changing them too.
+- Ballistics and Commander implement the live-toggle contract in `PLAN.md`. Changing it means changing them too.

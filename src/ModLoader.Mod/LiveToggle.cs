@@ -14,6 +14,10 @@ internal sealed class LiveToggle
     private readonly PropertyInfo _modEnabled;
     private readonly PropertyInfo? _canToggleNow;
 
+    // Kept apart, so that a read that works again doesn't hide a switch that failed.
+    private readonly Dictionary<string, string> _readErrors = [];
+    private string? _switchError;
+
     private LiveToggle(MelonBase melon, PropertyInfo modEnabled, PropertyInfo? canToggleNow)
     {
         _melon = melon;
@@ -21,8 +25,8 @@ internal sealed class LiveToggle
         _canToggleNow = canToggleNow;
     }
 
-    /// <summary>What went wrong in the mod's own code the last time it was asked, or null.</summary>
-    public string? Error { get; private set; }
+    /// <summary>What is going wrong in the mod's own code, or null.</summary>
+    public string? Error => _switchError ?? _readErrors.Values.FirstOrDefault();
 
     /// <summary>Returns null if the mod doesn't support live toggling.</summary>
     public static LiveToggle? Find(MelonBase melon)
@@ -57,11 +61,11 @@ internal sealed class LiveToggle
         try
         {
             _modEnabled.SetValue(_melon, isOn);
-            Error = null;
+            _switchError = null;
         }
         catch (TargetInvocationException error)
         {
-            Error = Describe(error);
+            _switchError = Describe(error);
             _melon.LoggerInstance.Error($"Could not turn the mod {(isOn ? "on" : "off")}: {error.InnerException}");
         }
     }
@@ -71,11 +75,13 @@ internal sealed class LiveToggle
     {
         try
         {
-            return property.GetValue(_melon) is true;
+            bool value = property.GetValue(_melon) is true;
+            _readErrors.Remove(property.Name);
+            return value;
         }
         catch (TargetInvocationException error)
         {
-            Error = Describe(error);
+            _readErrors[property.Name] = Describe(error);
             return false;
         }
     }

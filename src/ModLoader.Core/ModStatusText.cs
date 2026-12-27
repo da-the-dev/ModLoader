@@ -6,6 +6,7 @@ public enum ModStatus
     Off,
     FailedToLoad,
     Conflict,
+    Unreadable,
 }
 
 /// <summary>How a message should stand out.</summary>
@@ -78,6 +79,7 @@ public static class ModStatusText
         return mod.Status switch
         {
             ModStatus.Off => ("Off", Tone.Faint),
+            ModStatus.Unreadable => ("The file can't be read. It may be damaged.", Tone.Error),
             ModStatus.FailedToLoad => ("Failed to load. See the log.", Tone.Error),
             _ => (DescribeRunning(mod), Tone.Good),
         };

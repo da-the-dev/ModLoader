@@ -1,3 +1,4 @@
+using System.Reflection.PortableExecutable;
 using Mono.Cecil;
 
 namespace ModLoader.Mod;
@@ -9,10 +10,17 @@ internal sealed record MelonMetadata(string Name, string Version, string Author)
     /// Reads the attribute from a file without loading it, which also works for disabled mods.
     /// Returns null if the file isn't a MelonLoader mod.
     /// </summary>
-    public static MelonMetadata? Read(string filePath)
+    /// <param name="problem">Why the file can't be read, or null. Then it may or may not be a mod.</param>
+    public static MelonMetadata? Read(string filePath, out string? problem)
     {
+        problem = null;
         try
         {
+            if (!IsDotNetFile(filePath))
+            {
+                return null;
+            }
+
             using AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(filePath);
             foreach (CustomAttribute attribute in assembly.CustomAttributes)
             {
@@ -25,11 +33,20 @@ internal sealed record MelonMetadata(string Name, string Version, string Author)
             return null;
         }
 #pragma warning disable CA1031 // Cecil throws almost any exception on a damaged file, and one must not hide the others.
-        catch (Exception)
+        catch (Exception error)
 #pragma warning restore CA1031
         {
+            problem = error.Message;
             return null;
         }
+    }
+
+    // Some mods bring ordinary Windows libraries. Those are fine, but Cecil can't read them.
+    private static bool IsDotNetFile(string filePath)
+    {
+        using FileStream stream = File.OpenRead(filePath);
+        using var reader = new PEReader(stream);
+        return reader.HasMetadata;
     }
 
     // MelonInfo has three constructors. The version is one string, or three numbers with or without a suffix:

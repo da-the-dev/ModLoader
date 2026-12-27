@@ -20,9 +20,11 @@ public sealed class ToggleTestMelon : MelonMod
     private MelonPreferences_Entry<bool>? _isLocked;
     private MelonPreferences_Entry<bool>? _isInactive;
 
-    public bool CanToggleNow => _isLocked?.Value != true;
+    public bool IsBroken { get; set; }
 
-    public string CannotToggleReason => CanToggleNow ? "" : "The test has locked it, and this text is long enough to wrap.";
+    public bool CanToggleNow => IsBroken ? throw new InvalidOperationException("broken on purpose") : _isLocked?.Value != true;
+
+    public string CannotToggleReason => _isLocked?.Value != true ? "" : "The test has locked it, and this text is long enough to wrap.";
 
     public string InactiveReason => _isInactive?.Value == true ? "The test told it to rest." : "";
 

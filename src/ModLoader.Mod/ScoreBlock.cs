@@ -20,6 +20,7 @@ internal sealed class ScoreBlock
     private readonly MelonLogger.Instance _logger;
     private readonly ModdedRuns _moddedRuns;
     private float _nextCheck;
+    private bool _hasReportedSaveError;
 
     public ScoreBlock(string dataFolder, MelonLogger.Instance logger)
     {
@@ -89,7 +90,12 @@ internal sealed class ScoreBlock
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            _logger.Error($"Could not save that this run was played with mods: {error.Message}");
+            // This is tried again every second, and one line in the log is enough.
+            if (!_hasReportedSaveError)
+            {
+                _hasReportedSaveError = true;
+                _logger.Error($"Could not save that this run was played with mods. Trying again: {error.Message}");
+            }
         }
     }
 

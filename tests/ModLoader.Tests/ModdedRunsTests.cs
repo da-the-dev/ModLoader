@@ -38,6 +38,21 @@ public sealed class ModdedRunsTests : IDisposable
     }
 
     [Fact]
+    public void A_run_that_could_not_be_saved_can_be_marked_again()
+    {
+        var runs = new ModdedRuns(FilePath, out _);
+        string obstacle = FilePath + ".tmp";
+        Directory.CreateDirectory(obstacle);
+
+        Assert.ThrowsAny<Exception>(() => runs.Add("first"));
+        Assert.False(runs.Contains("first"));
+
+        Directory.Delete(obstacle);
+        runs.Add("first");
+        Assert.True(new ModdedRuns(FilePath, out _).Contains("first"));
+    }
+
+    [Fact]
     public void A_damaged_file_is_reported_and_starts_an_empty_list()
     {
         new ModdedRuns(FilePath, out _).Add("first");

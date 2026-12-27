@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Il2CppTMPro;
+using MelonLoader;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -15,11 +16,20 @@ internal static class TextBoxKeys
     /// Stops our boxes from reading keys themselves. If they start working some day, letters would appear twice
     /// without this.
     /// </summary>
-    public static void Prepare(HarmonyLib.Harmony harmony)
+    public static void Prepare(HarmonyLib.Harmony harmony, MelonLogger.Instance logger)
     {
-        harmony.Patch(
-            AccessTools.Method(typeof(TMP_InputField), nameof(TMP_InputField.OnUpdateSelected)),
-            prefix: new HarmonyMethod(typeof(TextBoxKeys), nameof(ShouldReadKeysItself)));
+        try
+        {
+            harmony.Patch(
+                AccessTools.Method(typeof(TMP_InputField), nameof(TMP_InputField.OnUpdateSelected)),
+                prefix: new HarmonyMethod(typeof(TextBoxKeys), nameof(ShouldReadKeysItself)));
+        }
+#pragma warning disable CA1031 // After a game update anything could be missing. The rest of the Mods tab must still work.
+        catch (Exception error)
+#pragma warning restore CA1031
+        {
+            logger.Error($"Typing in the mod settings may not work right. The game may have changed: {error}");
+        }
     }
 
     /// <summary>Call this from OnGUI.</summary>
@@ -48,7 +58,8 @@ internal static class TextBoxKeys
         current.Use();
     }
 
-    // Harmony skips the original method when this returns false. It finds the box by the name __instance.
+    // Harmony skips the original method when this returns false. It passes the text box in because the parameter is called
+    // __instance.
     private static bool ShouldReadKeysItself(TMP_InputField __instance)
     {
         return !Parts.IsOurTextBox(__instance);

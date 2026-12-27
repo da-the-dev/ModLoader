@@ -137,6 +137,14 @@ internal sealed class SelfTestRunner
         SetTestSetting("Inactive", false);
         yield return 1;
         CheckText("The reason goes away", "Running, can be switched live");
+        MelonBase testMod = FindRow("ToggleTestMod.dll").Melon!;
+        System.Reflection.PropertyInfo isBroken = testMod.GetType().GetProperty("IsBroken")!;
+        isBroken.SetValue(testMod, true);
+        yield return 1;
+        CheckText("A mod whose code fails is reported", "The mod reported an error: broken on purpose");
+        isBroken.SetValue(testMod, false);
+        yield return 1.5f;
+        CheckText("The error goes away when the mod works again", "Running, can be switched live");
 
         foreach (float wait in Click("Next launch")) { yield return wait; }
         bool isPending = _savedChoices.Choices.Pending.TryGetValue(Ballistics, out bool isWantedOn) && !isWantedOn;
@@ -298,6 +306,9 @@ internal sealed class SelfTestRunner
         foreach (float wait in OpenEscapeSettings()) { yield return wait; }
         foreach (float wait in Click("Mods")) { yield return wait; }
         foreach (float wait in Screenshot("many")) { yield return wait; }
+        Check("A damaged file is listed", FindRow("ADamaged.dll").Status == ModStatus.Unreadable);
+        CheckText("It says that it can't be read", "The file can't be read. It may be damaged.");
+        Check("An ordinary Windows library is not listed", !_savedChoices.ReadCatalog().Exists(row => row.File?.Name == "ANative.dll"));
 
         // Just below the list, about where the Close button is. Further down would be off the screen.
         float closeButton = GameScreen.PositionOf(FindOnPage("ContentCtn/ButtonSecondaryUGUI (close)")).y;

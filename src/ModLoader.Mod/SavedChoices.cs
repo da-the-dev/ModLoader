@@ -13,6 +13,7 @@ internal sealed class SavedChoices
     private readonly ModFolder _modFolder = new(MelonEnvironment.ModsDirectory);
     private readonly ChoicesStore _store;
     private readonly MelonLogger.Instance _logger;
+    private readonly HashSet<string> _reportedFiles = new(StringComparer.OrdinalIgnoreCase);
 
     public SavedChoices(string dataFolder, MelonLogger.Instance logger)
     {
@@ -33,7 +34,17 @@ internal sealed class SavedChoices
 
     public List<ModRow> ReadCatalog()
     {
-        return ModCatalog.Read(_modFolder);
+        List<ModRow> rows = ModCatalog.Read(_modFolder);
+        foreach (ModRow row in rows)
+        {
+            // The list is read often, so report each file once.
+            if (row.ReadProblem != null && _reportedFiles.Add(row.Info.Name))
+            {
+                _logger.Warning($"Could not read {row.Info.Name} in the Mods folder: {row.ReadProblem}");
+            }
+        }
+
+        return rows;
     }
 
     public void SetWanted(ModFile file, bool isOn)

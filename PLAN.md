@@ -59,7 +59,7 @@ reflection. No shared DLL means no version conflicts and no hard dependency.
     string CannotToggleReason { get; }   // optional; why it is locked, or ""
     string InactiveReason { get; }  // optional; why the mod keeps itself off, or ""
 
-Balistics and Commander should both implement it.
+Ballistics and Commander should both implement it.
 
 ### The Mods tab
 

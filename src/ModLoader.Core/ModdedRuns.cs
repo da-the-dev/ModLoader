@@ -12,7 +12,7 @@ public sealed class ModdedRuns
     private const int MostRuns = 200;
 
     private readonly string _path;
-    private readonly List<string> _runs;
+    private List<string> _runs;
 
     /// <param name="problem">What went wrong with reading the file, or null.</param>
     public ModdedRuns(string path, out string? problem)
@@ -23,7 +23,10 @@ public sealed class ModdedRuns
 
     public bool Contains(string? run) => run != null && _runs.Contains(run);
 
-    /// <summary>Marks a run and saves the list. Does nothing if the run is marked already.</summary>
+    /// <summary>
+    /// Marks a run and saves the list. Does nothing if the run is marked already. If saving fails, the run stays unmarked,
+    /// so that the caller can try again.
+    /// </summary>
     public void Add(string run)
     {
         if (_runs.Contains(run))
@@ -31,17 +34,18 @@ public sealed class ModdedRuns
             return;
         }
 
-        _runs.Add(run);
-        if (_runs.Count > MostRuns)
+        var runs = new List<string>(_runs) { run };
+        if (runs.Count > MostRuns)
         {
-            _runs.RemoveAt(0);
+            runs.RemoveAt(0);
         }
 
         // Written next to the real file first, so that a crash can't leave half a list.
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         string temporaryPath = _path + ".tmp";
-        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(_runs));
+        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(runs));
         File.Move(temporaryPath, _path, overwrite: true);
+        _runs = runs;
     }
 
     private static List<string> Load(string path, out string? problem)

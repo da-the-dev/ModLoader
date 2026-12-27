@@ -3,7 +3,7 @@ using MelonLoader.Utils;
 using ModLoader.Core;
 using ModLoader.Mod.Clipboard;
 
-[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.3.0", "ModLoader contributors")]
+[assembly: MelonInfo(typeof(ModLoader.Mod.ModLoaderMelon), "ModLoader", "1.3.1", "ModLoader contributors")]
 // The names MelonLoader prints in Latest.log: developer first, then game.
 [assembly: MelonGame("Iron Nest", "Iron Nest Heavy Turret Simulator")]
 
@@ -53,7 +53,7 @@ public sealed class ModLoaderMelon : MelonPlugin
     {
         _scoreBlock.Start(HarmonyInstance);
         _tabs = new ClipboardTabs(_savedChoices, _scoreBlock, _logBuffer, LoggerInstance);
-        TextBoxKeys.Prepare(HarmonyInstance);
+        TextBoxKeys.Prepare(HarmonyInstance, LoggerInstance);
         MelonEvents.OnSceneWasLoaded.Subscribe(OnSceneLoaded);
 #if SELF_TEST
         SelfTest.SelfTestRunner.Start(_tabs, _savedChoices, _scoreBlock, LoggerInstance);
