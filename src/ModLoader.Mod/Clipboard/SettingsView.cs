@@ -12,6 +12,7 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
 {
     private const float SpaceBetweenEntries = 14;
     private const float SpaceAboveDescription = 6;
+    private const float SpaceAboveHeadline = 16;
 
     public string Name => "Settings";
 
@@ -26,6 +27,8 @@ internal sealed class SettingsView(MelonLogger.Instance logger) : IView
                 continue;
             }
 
+            // Set the next mod's settings apart from the ones above.
+            top += top > 0 ? SpaceAboveHeadline : 0;
             page.Parts.Headline(page.List, new Rect(0, top, ModPage.Width, Parts.RowHeight), NameOf(category));
             top += Parts.RowHeight + SpaceBetweenEntries;
             foreach (MelonPreferences_Entry entry in entries)

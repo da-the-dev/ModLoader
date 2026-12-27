@@ -81,7 +81,7 @@ internal sealed class ModsView(SavedChoices savedChoices, ScoreBlock scoreBlock,
         {
             const float Left = 490;
             var area = new Rect(Left, 0, ModPage.Width - Left, Parts.RowHeight);
-            page.Parts.Label(page.Notice, area, $"{updateCheck.NewerVersion} is out", Tone.Warning, Parts.SmallTextSize);
+            page.Parts.Label(page.Notice, area, $"Update to {updateCheck.NewerVersion}", Tone.Warning, Parts.SmallTextSize);
         }
     }
 
