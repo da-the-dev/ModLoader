@@ -56,6 +56,8 @@ reflection. No shared DLL means no version conflicts and no hard dependency.
 
     bool ModEnabled { get; set; }   // setter must fully apply or revert
     bool CanToggleNow { get; }      // optional; false = locked, e.g. mid-mission
+    string CannotToggleReason { get; }   // optional; why it is locked, or ""
+    string InactiveReason { get; }  // optional; why the mod keeps itself off, or ""
 
 Balistics and Commander should both implement it.
 
@@ -66,9 +68,9 @@ loaded, and ModLoader adds the same tab to each.
 
 - Three views: mods, settings and log.
 - Per mod: name, version, author, state, and one of *live* / *needs restart* /
-  *failed to load*.
+  *failed to load*. A mod can add why it is locked or keeps itself off.
 - "Disable all" and "Restore previous".
-- Settings editor for `MelonPreferences` entries (bool, number, string, enum).
+- Settings editor for `MelonPreferences` entries (bool, number, string, enum), with their descriptions and limits.
 - Last 200 log lines, filterable by mod.
 - Every part is a copy of one on the game's settings page, so it looks the same. The copies lose the game's own scripts
   first, because those would change the game's settings or the leaderboard name.

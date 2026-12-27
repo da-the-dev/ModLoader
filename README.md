@@ -31,7 +31,27 @@ Add this to the main class of your mod. ModLoader finds the properties by name, 
 ```csharp
 public bool ModEnabled { get; set; }   // the setter must fully apply the mod, or fully undo it
 public bool CanToggleNow { get; }      // optional; return false while switching isn't safe
+public string CannotToggleReason { get; }   // optional; why it isn't safe now, for example "A shell is in flight."
 ```
+
+A mod that loads but keeps itself off can say why, with or without the properties above:
+
+```csharp
+public string InactiveReason { get; }  // optional; for example "IronNestBallistics is loaded."
+```
+
+Write both reasons as short sentences, and return "" when there is nothing to say.
+
+## Make your settings easy to understand
+
+The Settings view shows what you pass to MelonLoader's `CreateEntry`:
+
+| Argument | Effect |
+|---|---|
+| `display_name` | The name of the setting |
+| `description` | Smaller text below it. If a change needs a restart, say so here |
+| `validator: new ValueRange<int>(1, 5)` | Up to 20 whole numbers become arrows. Longer ranges and decimals keep the text box, show the limits, and refuse other values |
+| `is_hidden: true` | Leaves the setting out |
 
 `tests/ToggleTestMod` is a small working example.
 
