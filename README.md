@@ -170,3 +170,7 @@ A `?` type in the Mod project can also fail the build with error CS0656. Copy `N
 | `src/ModLoader.Mod/SelfTest` | Tests that run inside the game. Left out of normal builds |
 | `tests/ModLoader.Tests` | xUnit tests for Core |
 | `tests/ToggleTestMod`, `tests/CrashTestMod` | Mods for testing ModLoader in the game. Never release them |
+
+## License
+
+GNU General Public License, version 3. The text is in [LICENSE](LICENSE).
