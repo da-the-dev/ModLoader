@@ -287,6 +287,8 @@ internal sealed class SelfTestRunner
             foreach (float wait in _player.ScrollDown(GameScreen.PositionOf(scroll.viewport))) { yield return wait; }
         }
 
+        // The game blurs what has just moved.
+        yield return 1.5f;
         foreach (float wait in Screenshot("many-bottom")) { yield return wait; }
         Vector2 lastSwitch = GameScreen.PositionOf(GameScreen.FindTexts("Next launch")[^1]);
         foreach (float wait in _player.Click(lastSwitch)) { yield return wait; }
